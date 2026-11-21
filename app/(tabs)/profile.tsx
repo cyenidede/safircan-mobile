@@ -1,99 +1,1242 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import * as ImagePicker from 'expo-image-picker';
+import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import type { Href } from 'expo-router';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { Screen } from '@/components/Screen';
-import { SectionHeader } from '@/components/SectionHeader';
 import { colors } from '@/constants/theme';
+import { createNatalChart } from '@/features/astrology/api/natal-chart';
+import {
+  resolveCurrentBirthProfile,
+  type CurrentBirthInput,
+} from '@/features/astrology/birthInputStorage';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useEntitlements } from '@/features/premium/EntitlementProvider';
-import { formatUnreadBadge, useSocialNotifications } from '@/features/social/SocialNotificationProvider';
-import { getCurrentRectification, type RectificationStatus } from '@/features/rectification/api';
+import { getSocialHome, saveSocialPhoto } from '@/features/social/api';
 import { useLocale, usePalette } from '@/localization';
+import { supabase } from '@/lib/supabase';
 
-const statusLabels: Record<RectificationStatus, string> = { draft: 'Taslak', submitted: 'Hesaplama sırasına alındı', in_review: 'Hesaplanıyor', completed: 'Hesaplandı' };
+type AstroSummary = {
+  sun: string;
+  moon: string;
+  ascendant: string;
+};
+
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+const ZODIAC_TR: Record<string, string> = {
+  Aries: 'Koç',
+  Taurus: 'Boğa',
+  Gemini: 'İkizler',
+  Cancer: 'Yengeç',
+  Leo: 'Aslan',
+  Virgo: 'Başak',
+  Libra: 'Terazi',
+  Scorpio: 'Akrep',
+  Sagittarius: 'Yay',
+  Capricorn: 'Oğlak',
+  Aquarius: 'Kova',
+  Pisces: 'Balık',
+};
 
 export default function ProfileScreen() {
-  const { locale, messages } = useLocale(); const palette=usePalette(); const m=messages.profileMain;
+  const { locale, messages } = useLocale();
+  const palette = usePalette();
   const { loading, session, signOut, user } = useAuth();
   const { hasEntitlement, loading: entitlementLoading } = useEntitlements();
-  const calendarAccess = hasEntitlement('full_chart');
-  const calendarUnlocked = __DEV__ || calendarAccess;
+
+  const [birthProfile, setBirthProfile] =
+    useState<CurrentBirthInput | null>(null);
+  const [astro, setAstro] = useState<AstroSummary | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [photoSaving, setPhotoSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [rectificationStatus, setRectificationStatus] = useState<RectificationStatus | null>(null);
-  const [statusLoading, setStatusLoading] = useState(false);
-  const { refreshUnread, unreadCount } = useSocialNotifications();
 
-  useEffect(() => { if (!session?.access_token) { setRectificationStatus(null); return; } let active = true; setStatusLoading(true); void getCurrentRectification(session.access_token).then((result) => { if (active) setRectificationStatus(result.request?.status ?? null); }).catch(() => undefined).finally(() => { if (active) setStatusLoading(false); }); return () => { active = false; }; }, [session?.access_token]);
-  useFocusEffect(useCallback(() => { void refreshUnread(); }, [refreshUnread]));
+  const premiumActive = hasEntitlement('full_chart');
+  const calendarUnlocked = __DEV__ || premiumActive;
+  const isTr = locale === 'tr';
 
-  if (loading) return <Screen><ActivityIndicator color={colors.sapphire} size="large" /></Screen>;
+  useFocusEffect(
+    useCallback(() => {
+      if (!user) {
+        setBirthProfile(null);
+        setAstro(null);
+        setPhotoUrl(null);
+        return;
+      }
 
-  if (!user) return <Screen><ProfileHeader /><View style={styles.actions}><Pressable onPress={() => router.push('/sign-up')} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{messages.auth.signUp}</Text></Pressable><Pressable onPress={() => router.push('/sign-in')} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>{messages.auth.signIn}</Text></Pressable></View><DevPremiumPreviewButton /></Screen>;
+      let active = true;
 
-  const firstName = typeof user.user_metadata.first_name === 'string' ? user.user_metadata.first_name : '';
-  const lastName = typeof user.user_metadata.last_name === 'string' ? user.user_metadata.last_name : '';
-  const fullName = `${firstName} ${lastName}`.trim() || m.user;
-  const initials = `${firstName.charAt(0)}${lastName.charAt(0)}`.toLocaleUpperCase(locale === 'tr' ? 'tr-TR':'en-US') || 'SC';
-  const handleSignOut = async () => { if (signingOut) return; setSigningOut(true); setError(null); const result = await signOut(); setSigningOut(false); if (!result.ok) setError(result.message); };
+      const loadProfile = async () => {
+        setProfileLoading(true);
 
-  return <Screen><ProfileHeader signedIn unreadCount={unreadCount} /><View style={[styles.card,{backgroundColor:palette.surface}]}><View style={[styles.avatar,{backgroundColor:palette.sapphireSoft}]}><Text style={styles.avatarText}>{initials}</Text></View><View style={styles.copy}><Text style={[styles.title,{color:palette.navy}]}>{fullName}</Text><Text style={[styles.text,{color:palette.muted}]}>{user.email}</Text></View></View><View style={[styles.entitlement,{backgroundColor:palette.surface,borderColor:palette.border}]}><Text style={[styles.entitlementTitle,{color:palette.navy}]}>{m.membership}</Text><Text style={styles.freeBadge}>{m.free}</Text><Text style={[styles.text,{color:palette.muted}]}>{m.premiumInactive}</Text></View><Pressable
-  accessibilityRole="button"
-  disabled={entitlementLoading}
-  onPress={() => {
-    if (calendarUnlocked) {
-      router.push('/astro-calendar' as Href);
-    } else {
-      router.push({
-        pathname: '/premium',
-        params: { selectedFeature: 'Kişisel Astroloji Takvimin' },
-      });
+        const nextBirthProfile = await resolveCurrentBirthProfile(
+          session?.access_token,
+        ).catch(() => null);
+
+        if (!active) return;
+
+        setBirthProfile(nextBirthProfile);
+
+        if (session?.access_token) {
+          const social = await getSocialHome(
+            session.access_token,
+          ).catch(() => null);
+
+          if (!active) return;
+
+          setPhotoUrl(social?.profile?.photoUrl ?? null);
+        } else {
+          setPhotoUrl(null);
+        }
+
+        if (
+          nextBirthProfile?.birth_date &&
+          nextBirthProfile.birth_place &&
+          !nextBirthProfile.birth_time_unknown &&
+          nextBirthProfile.birth_time
+        ) {
+          const chart = await createNatalChart({
+            birth_date: nextBirthProfile.birth_date,
+            birth_time: nextBirthProfile.birth_time.slice(0, 5),
+            birth_time_unknown: false,
+            birthTimeKnown: true,
+            birth_place: nextBirthProfile.birth_place,
+          }).catch(() => null);
+
+          if (!active) return;
+
+          if (chart?.chart?.sun && chart.chart.moon) {
+            setAstro({
+              sun: chart.chart.sun.sign,
+              moon: chart.chart.moon.sign,
+              ascendant: chart.chart.ascendant?.sign ?? '',
+            });
+          } else {
+            setAstro(null);
+          }
+        } else {
+          setAstro(null);
+        }
+
+        if (active) {
+          setProfileLoading(false);
+        }
+      };
+
+      void loadProfile();
+
+      return () => {
+        active = false;
+      };
+    }, [session?.access_token, user]),
+  );
+
+  if (loading) {
+    return (
+      <Screen>
+        <View style={styles.center}>
+          <ActivityIndicator color={palette.sapphire} size="large" />
+        </View>
+      </Screen>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Screen>
+        <View style={styles.guestHeader}>
+          <Text style={[styles.pageTitle, { color: palette.navy }]}>
+            {isTr ? 'Profil' : 'Profile'}
+          </Text>
+
+          <Text style={[styles.pageSubtitle, { color: palette.muted }]}>
+            {isTr
+              ? 'Profilini görmek için hesabına giriş yap.'
+              : 'Sign in to view your profile.'}
+          </Text>
+        </View>
+
+        <View style={styles.actions}>
+          <Pressable
+            onPress={() => router.push('/sign-up')}
+            style={styles.primaryButton}>
+            <Text style={styles.primaryButtonText}>
+              {messages.auth.signUp}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/sign-in')}
+            style={[
+              styles.secondaryButton,
+              { borderColor: palette.sapphire },
+            ]}>
+            <Text
+              style={[
+                styles.secondaryButtonText,
+                { color: palette.sapphire },
+              ]}>
+              {messages.auth.signIn}
+            </Text>
+          </Pressable>
+        </View>
+
+        <DevPremiumPreviewButton />
+      </Screen>
+    );
+  }
+
+  const metadataFirstName =
+    typeof user.user_metadata.first_name === 'string'
+      ? user.user_metadata.first_name
+      : '';
+
+  const metadataLastName =
+    typeof user.user_metadata.last_name === 'string'
+      ? user.user_metadata.last_name
+      : '';
+
+  const firstName =
+    birthProfile?.first_name?.trim() || metadataFirstName;
+
+  const lastName =
+    birthProfile?.last_name?.trim() || metadataLastName;
+
+  const fullName =
+    `${firstName} ${lastName}`.trim() ||
+    (isTr ? 'Safir Can Üyesi' : 'Safir Can Member');
+
+  const initials =
+    `${firstName.charAt(0)}${lastName.charAt(0)}`
+      .toLocaleUpperCase(
+        locale === 'tr' ? 'tr-TR' : 'en-US',
+      ) || 'SC';
+
+  const birthDate = birthProfile?.birth_date
+    ? formatBirthDate(birthProfile.birth_date)
+    : '—';
+
+  const signName = (value?: string | null) => {
+    if (!value) return '—';
+
+    return locale === 'tr'
+      ? ZODIAC_TR[value] ?? value
+      : value;
+  };
+
+  const choosePhoto = async () => {
+    if (
+      !session?.access_token ||
+      !user?.id ||
+      photoSaving
+    ) {
+      return;
     }
-  }}
-  style={({ pressed }) => [
-    styles.entitlement,
-    { backgroundColor: palette.surface, borderColor: palette.border },
-    pressed && styles.pressed,
-  ]}>
-  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-    <View style={{ flex: 1, gap: 8 }}>
-      <Text style={[styles.entitlementTitle,{color:palette.navy}]}>
-        Kişisel Astroloji Takvimin
-      </Text>
-      <Text style={[styles.text,{color:palette.muted}]}>
-        Önündeki 7 ve 30 günün aşk, para, kariyer, iletişim, bakım, saç, sosyal hayat ve seyahat açısından öne çıkan tarihlerini gör.
-      </Text>
-    </View>
-    <View style={{ alignItems: 'center', gap: 6 }}>
-      <Ionicons
-        name={calendarUnlocked ? 'calendar-outline' : 'lock-closed-outline'}
-        size={26}
-        color={palette.sapphire}
-      />
-      {!calendarUnlocked && !entitlementLoading ? (
-        <Text style={styles.freeBadge}>PREMIUM</Text>
+
+    const permission =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (!permission.granted) {
+      Alert.alert(
+        isTr ? 'Fotoğraf İzni' : 'Photo Permission',
+        isTr
+          ? 'Profil fotoğrafı seçebilmek için galeri izni gerekiyor.'
+          : 'Photo library permission is required to choose a profile photo.',
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.82,
+      base64: true,
+    });
+
+    if (result.canceled) return;
+
+    const asset = result.assets[0];
+
+    if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
+      Alert.alert(
+        isTr ? 'Fotoğraf Çok Büyük' : 'Photo Too Large',
+        isTr
+          ? 'En fazla 5 MB boyutunda bir fotoğraf seç.'
+          : 'Choose a photo smaller than 5 MB.',
+      );
+      return;
+    }
+
+    const mime = asset.mimeType ?? 'image/jpeg';
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) {
+      Alert.alert(
+        isTr ? 'Desteklenmeyen Fotoğraf' : 'Unsupported Photo',
+        isTr
+          ? 'JPG, PNG veya WEBP formatında bir fotoğraf seç.'
+          : 'Choose a JPG, PNG or WEBP image.',
+      );
+      return;
+    }
+
+    setPhotoSaving(true);
+
+    try {
+      const extension =
+        mime === 'image/png'
+          ? 'png'
+          : mime === 'image/webp'
+            ? 'webp'
+            : 'jpg';
+
+      const storagePath =
+        `${user.id}/${randomUUID()}.${extension}`;
+
+      if (!asset.base64) {
+        throw new Error('photo-base64');
+      }
+
+      const binary = atob(asset.base64);
+      const bytes = new Uint8Array(binary.length);
+
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+
+      const supabaseUrl =
+        process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
+
+      const supabaseKey =
+        process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+
+      if (!supabaseUrl || !supabaseKey) {
+        throw new Error('supabase-config');
+      }
+
+      const encodedPath = storagePath
+        .split('/')
+        .map((part) => encodeURIComponent(part))
+        .join('/');
+
+      const uploadResponse = await fetch(
+        `${supabaseUrl}/storage/v1/object/social-profile-photos/${encodedPath}`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            apikey: supabaseKey,
+            'Content-Type': mime,
+            'x-upsert': 'false',
+          },
+          body: bytes.buffer,
+        },
+      );
+
+      if (!uploadResponse.ok) {
+        const uploadMessage =
+          await uploadResponse.text().catch(() => '');
+
+        if (__DEV__) {
+          console.log(
+            '[profile-photo-upload]',
+            uploadResponse.status,
+            uploadMessage,
+          );
+        }
+
+        throw new Error(
+          `photo-upload-${uploadResponse.status}`,
+        );
+      }
+
+      await saveSocialPhoto(
+        session.access_token,
+        storagePath,
+      );
+
+      const social = await getSocialHome(
+        session.access_token,
+      );
+
+      setPhotoUrl(social.profile.photoUrl ?? null);
+    } catch {
+      Alert.alert(
+        isTr ? 'Fotoğraf Kaydedilemedi' : 'Photo Could Not Be Saved',
+        isTr
+          ? 'Fotoğraf şu anda kaydedilemedi. Tekrar deneyebilirsin.'
+          : 'The photo could not be saved right now. Please try again.',
+      );
+    } finally {
+      setPhotoSaving(false);
+    }
+  };
+
+  const showPending = (label: string) => {
+    Alert.alert(
+      label,
+      isTr
+        ? 'Bu ekran sıradaki adımda gerçek hesap verilerine bağlanacak.'
+        : 'This screen will be connected to your account data in the next step.',
+    );
+  };
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+
+    setSigningOut(true);
+    setError(null);
+
+    const result = await signOut();
+
+    setSigningOut(false);
+
+    if (!result.ok) {
+      setError(result.message);
+    }
+  };
+
+  return (
+    <Screen bottomPadding={30}>
+      <View style={styles.pageHeader}>
+        <View style={styles.pageHeaderCopy}>
+          <Text style={[styles.pageTitle, { color: palette.navy }]}>
+            {isTr ? 'Profil' : 'Profile'}
+          </Text>
+
+          <Text
+            style={[
+              styles.pageSubtitle,
+              { color: palette.muted },
+            ]}>
+            {isTr
+              ? 'Doğum bilgilerin ve hesabın'
+              : 'Your birth details and account'}
+          </Text>
+        </View>
+      </View>
+
+      <View
+        style={[
+          styles.profileCard,
+          {
+            backgroundColor: palette.surface,
+            borderColor: palette.border,
+          },
+        ]}>
+        <View style={styles.identityRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              isTr ? 'Profil fotoğrafını değiştir' : 'Change profile photo'
+            }
+            disabled={photoSaving}
+            onPress={() => void choosePhoto()}
+            style={({ pressed }) => [
+              styles.avatar,
+              { backgroundColor: palette.sapphireSoft },
+              pressed && styles.pressed,
+            ]}>
+            {photoUrl ? (
+              <Image
+                source={{ uri: photoUrl }}
+                style={styles.avatarImage}
+              />
+            ) : (
+              <Text
+                style={[
+                  styles.avatarText,
+                  { color: palette.sapphire },
+                ]}>
+                {initials}
+              </Text>
+            )}
+
+            <View
+              style={[
+                styles.avatarCamera,
+                { backgroundColor: palette.sapphire },
+              ]}>
+              {photoSaving ? (
+                <ActivityIndicator
+                  color={colors.white}
+                  size="small"
+                />
+              ) : (
+                <Ionicons
+                  color={colors.white}
+                  name="camera-outline"
+                  size={15}
+                />
+              )}
+            </View>
+          </Pressable>
+
+          <View style={styles.identityCopy}>
+            <View style={styles.nameRow}>
+              <Text
+                numberOfLines={2}
+                style={[
+                  styles.name,
+                  { color: palette.navy },
+                ]}>
+                {fullName}
+              </Text>
+
+              {profileLoading ? (
+                <ActivityIndicator
+                  color={palette.sapphire}
+                  size="small"
+                />
+              ) : null}
+            </View>
+
+            <View style={styles.birthDateRow}>
+              <Ionicons
+                color={palette.muted}
+                name="calendar-outline"
+                size={15}
+              />
+              <Text
+                style={[
+                  styles.birthDate,
+                  { color: palette.muted },
+                ]}>
+                {isTr ? 'Doğum tarihi' : 'Birth date'} ·{' '}
+                {birthDate}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.astrologyRow}>
+          <AstroChip
+            icon="sunny-outline"
+            label={isTr ? 'Güneş' : 'Sun'}
+            value={signName(astro?.sun)}
+          />
+
+          <AstroChip
+            icon="moon-outline"
+            label={isTr ? 'Ay' : 'Moon'}
+            value={signName(astro?.moon)}
+          />
+
+          <AstroChip
+            icon="arrow-up-circle-outline"
+            label={isTr ? 'Yükselen' : 'Rising'}
+            value={signName(astro?.ascendant)}
+          />
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/profile-edit' as Href)}
+          style={({ pressed }) => [
+            styles.editButton,
+            {
+              backgroundColor: palette.sapphireSoft,
+            },
+            pressed && styles.pressed,
+          ]}>
+          <Ionicons
+            color={palette.sapphire}
+            name="create-outline"
+            size={18}
+          />
+
+          <Text
+            style={[
+              styles.editButtonText,
+              { color: palette.sapphire },
+            ]}>
+            {isTr ? 'Profili Düzenle' : 'Edit Profile'}
+          </Text>
+        </Pressable>
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        disabled={entitlementLoading}
+        onPress={() => {
+          if (calendarUnlocked) {
+            router.push('/astro-calendar' as Href);
+            return;
+          }
+
+          router.push({
+            pathname: '/premium',
+            params: {
+              selectedFeature: 'Kişisel Astroloji Takvimin',
+            },
+          });
+        }}
+        style={({ pressed }) => [
+          styles.calendarCard,
+          {
+            backgroundColor: palette.surface,
+            borderColor: palette.border,
+          },
+          pressed && styles.pressed,
+        ]}>
+        <View
+          style={[
+            styles.calendarIcon,
+            { backgroundColor: palette.sapphireSoft },
+          ]}>
+          <Ionicons
+            color={palette.sapphire}
+            name={
+              calendarUnlocked
+                ? 'calendar-outline'
+                : 'lock-closed-outline'
+            }
+            size={23}
+          />
+        </View>
+
+        <View style={styles.calendarCopy}>
+          <Text
+            style={[
+              styles.calendarTitle,
+              { color: palette.navy },
+            ]}>
+            {isTr
+              ? 'Kişisel Astroloji Takvimin'
+              : 'Personal Astrology Calendar'}
+          </Text>
+
+          <Text
+            numberOfLines={2}
+            style={[
+              styles.calendarDescription,
+              { color: palette.muted },
+            ]}>
+            {isTr
+              ? '7 ve 30 günlük önemli tarihlerini gör.'
+              : 'View your important dates for the next 7 and 30 days.'}
+          </Text>
+        </View>
+
+        {!calendarUnlocked && !entitlementLoading ? (
+          <Text
+            style={[
+              styles.premiumBadge,
+              {
+                backgroundColor: palette.sapphireSoft,
+                color: palette.sapphire,
+              },
+            ]}>
+            PREMIUM
+          </Text>
+        ) : (
+          <Ionicons
+            color={palette.muted}
+            name="chevron-forward"
+            size={20}
+          />
+        )}
+      </Pressable>
+
+      <View style={styles.section}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            { color: palette.muted },
+          ]}>
+          {isTr ? 'HESABIM' : 'MY ACCOUNT'}
+        </Text>
+
+        <View
+          style={[
+            styles.menuCard,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+            },
+          ]}>
+          <MenuRow
+            icon="star-outline"
+            label={isTr ? 'Yıldız Geçmişi' : 'Star History'}
+            onPress={() =>
+              showPending(
+                isTr ? 'Yıldız Geçmişi' : 'Star History',
+              )
+            }
+          />
+
+          <Divider />
+
+          <MenuRow
+            icon="diamond-outline"
+            label={
+              isTr ? 'Premium Üyeliğim' : 'My Premium Membership'
+            }
+            value={
+              premiumActive
+                ? isTr
+                  ? 'Aktif'
+                  : 'Active'
+                : isTr
+                  ? 'Ücretsiz'
+                  : 'Free'
+            }
+            onPress={() => router.push('/premium' as Href)}
+          />
+
+          <Divider />
+
+          <MenuRow
+            icon="ban-outline"
+            label={isTr ? 'Engellediklerim' : 'Blocked Users'}
+            onPress={() =>
+              showPending(
+                isTr ? 'Engellediklerim' : 'Blocked Users',
+              )
+            }
+          />
+
+          <Divider />
+
+          <MenuRow
+            icon="receipt-outline"
+            label={
+              isTr
+                ? 'Satın Alma Geçmişi'
+                : 'Purchase History'
+            }
+            onPress={() =>
+              showPending(
+                isTr
+                  ? 'Satın Alma Geçmişi'
+                  : 'Purchase History',
+              )
+            }
+          />
+
+          <Divider />
+
+          <MenuRow
+            icon="shield-checkmark-outline"
+            label={
+              isTr
+                ? 'Hesap ve Gizlilik'
+                : 'Account & Privacy'
+            }
+            onPress={() => router.push('/settings' as Href)}
+          />
+        </View>
+      </View>
+
+      {error ? (
+        <Text style={styles.error}>{error}</Text>
       ) : null}
+
+      <Pressable
+        accessibilityRole="button"
+        disabled={signingOut}
+        onPress={() => void handleSignOut()}
+        style={({ pressed }) => [
+          styles.signOutButton,
+          { borderColor: palette.border },
+          (pressed || signingOut) && styles.pressed,
+        ]}>
+        {signingOut ? (
+          <ActivityIndicator color={palette.danger} />
+        ) : (
+          <>
+            <Ionicons
+              color={palette.danger}
+              name="log-out-outline"
+              size={19}
+            />
+            <Text
+              style={[
+                styles.signOutText,
+                { color: palette.danger },
+              ]}>
+              {isTr ? 'Çıkış Yap' : 'Sign Out'}
+            </Text>
+          </>
+        )}
+      </Pressable>
+
+      <DevPremiumPreviewButton />
+    </Screen>
+  );
+}
+
+function AstroChip({
+  icon,
+  label,
+  value,
+}: {
+  icon: IconName;
+  label: string;
+  value: string;
+}) {
+  const palette = usePalette();
+
+  return (
+    <View
+      style={[
+        styles.astroChip,
+        { backgroundColor: palette.sapphireSoft },
+      ]}>
+      <Ionicons
+        color={palette.sapphire}
+        name={icon}
+        size={18}
+      />
+
+      <Text
+        style={[
+          styles.astroLabel,
+          { color: palette.muted },
+        ]}>
+        {label}
+      </Text>
+
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.astroValue,
+          { color: palette.navy },
+        ]}>
+        {value}
+      </Text>
     </View>
-  </View>
-</Pressable><View style={[styles.entitlement,{backgroundColor:palette.surface,borderColor:palette.border}]}><Text style={[styles.entitlementTitle,{color:palette.navy}]}>{m.rectification}</Text>{statusLoading ? <ActivityIndicator color={palette.sapphire} /> : rectificationStatus ? <><Text style={styles.statusBadge}>{statusLabels[rectificationStatus]}</Text></> : <><Text style={[styles.text,{color:palette.muted}]}>{m.noRectification}</Text><Pressable onPress={() => router.push('/rectification')} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>{m.discoverRectification}</Text></Pressable></>}</View>{error ? <Text style={styles.error}>{error}</Text> : null}<Pressable disabled={signingOut} onPress={() => void handleSignOut()} style={({ pressed }) => [styles.signOutButton, (pressed || signingOut) && styles.pressed]}>{signingOut ? <ActivityIndicator color={palette.danger} /> : <Text style={styles.signOutText}>{m.signOut}</Text>}</Pressable><DevPremiumPreviewButton /></Screen>;
+  );
 }
 
-function ProfileHeader({ signedIn = false, unreadCount = 0 }: { signedIn?: boolean; unreadCount?: number }) {
-  const {messages}=useLocale(); const palette=usePalette(); const m=messages.profileMain;
-  return <View style={styles.headerRow}><View style={styles.headerCopy}><SectionHeader eyebrow={messages.profile.eyebrow} title={messages.profile.title} description={signedIn ? m.signedDescription : m.guestDescription} /></View><View style={styles.chatArea}>{signedIn ? <Pressable accessibilityLabel={m.openSettings} accessibilityRole="button" hitSlop={10} onPress={() => router.push('/settings' as Href)} style={({ pressed }) => [styles.chatButton,{backgroundColor:palette.sapphireSoft,borderColor:palette.border}, pressed && styles.pressed]}><Ionicons color={palette.sapphire} name="settings-outline" size={23} /></Pressable> : null}<Pressable accessibilityLabel={m.openChat} accessibilityRole="button" hitSlop={10} onPress={() => router.push('/community' as Href)} style={({ pressed }) => [styles.chatButton,{backgroundColor:palette.sapphireSoft,borderColor:palette.border}, pressed && styles.pressed]}><Ionicons color={palette.sapphire} name="chatbubbles-outline" size={25} />{unreadCount > 0 ? <View style={styles.matchBadge}><Text style={styles.matchBadgeText}>{formatUnreadBadge(unreadCount)}</Text></View> : null}</Pressable></View></View>;
+function MenuRow({
+  icon,
+  label,
+  value,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  value?: string;
+  onPress: () => void;
+}) {
+  const palette = usePalette();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.menuRow,
+        pressed && styles.pressed,
+      ]}>
+      <View
+        style={[
+          styles.menuIcon,
+          { backgroundColor: palette.sapphireSoft },
+        ]}>
+        <Ionicons
+          color={palette.sapphire}
+          name={icon}
+          size={20}
+        />
+      </View>
+
+      <Text
+        style={[
+          styles.menuLabel,
+          { color: palette.navy },
+        ]}>
+        {label}
+      </Text>
+
+      {value ? (
+        <Text
+          style={[
+            styles.menuValue,
+            { color: palette.muted },
+          ]}>
+          {value}
+        </Text>
+      ) : null}
+
+      <Ionicons
+        color={palette.muted}
+        name="chevron-forward"
+        size={18}
+      />
+    </Pressable>
+  );
 }
 
-function DevPremiumPreviewButton() { const {messages}=useLocale(); if (!__DEV__) return null; return <Pressable accessibilityRole="button" onPress={() => router.push('/premium-preview' as Href)} style={styles.previewButton}><Text style={styles.previewButtonText}>{messages.dev.premiumPreview}</Text><Text style={styles.previewHint}>{messages.dev.fixtureOnly}</Text></Pressable>; }
+function Divider() {
+  const palette = usePalette();
+
+  return (
+    <View
+      style={[
+        styles.divider,
+        { backgroundColor: palette.border },
+      ]}
+    />
+  );
+}
+
+function formatBirthDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
+  if (!match) return value;
+
+  return `${match[3]}.${match[2]}.${match[1]}`;
+}
+
+function DevPremiumPreviewButton() {
+  const { messages } = useLocale();
+
+  if (!__DEV__) return null;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() =>
+        router.push('/premium-preview' as Href)
+      }
+      style={styles.previewButton}>
+      <Text style={styles.previewButtonText}>
+        {messages.dev.premiumPreview}
+      </Text>
+
+      <Text style={styles.previewHint}>
+        {messages.dev.fixtureOnly}
+      </Text>
+    </Pressable>
+  );
+}
 
 const styles = StyleSheet.create({
-  headerRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 10 }, headerCopy: { flex: 1 }, chatArea: { alignItems: 'center', gap: 5, width: 92 }, chatButton: { alignItems: 'center', backgroundColor: colors.sapphireSoft, borderColor: colors.border, borderRadius: 21, borderWidth: 1, height: 42, justifyContent: 'center', marginTop: 1, width: 42 }, matchBadge: { alignItems: 'center', backgroundColor: colors.danger, borderRadius: 10, justifyContent: 'center', minHeight: 19, minWidth: 19, paddingHorizontal: 4, position: 'absolute', right: -5, top: -5 }, matchBadgeText: { color: colors.white, fontSize: 10, fontWeight: '900' }, matchHint: { color: colors.sapphire, fontSize: 10, fontWeight: '800', lineHeight: 13, textAlign: 'center' },
-  card: { alignItems: 'center', backgroundColor: colors.surface, borderRadius: 22, flexDirection: 'row', gap: 14, padding: 18 }, avatar: { alignItems: 'center', backgroundColor: colors.sapphireSoft, borderRadius: 30, height: 60, justifyContent: 'center', width: 60 }, avatarText: { color: colors.sapphire, fontSize: 19, fontWeight: '800' }, copy: { flex: 1, gap: 5 }, title: { color: colors.navy, fontSize: 19, fontWeight: '700' }, text: { color: colors.muted, fontSize: 16, lineHeight: 23 },
-  entitlement: { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: 22, borderWidth: 1, gap: 12, padding: 18 }, entitlementTitle: { color: colors.navy, fontSize: 21, fontWeight: '800' }, freeBadge: { alignSelf: 'flex-start', backgroundColor: colors.sapphireSoft, borderRadius: 99, color: colors.sapphire, fontSize: 12, fontWeight: '800', letterSpacing: 0.8, overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 6 },
-  statusBadge: { alignSelf: 'flex-start', backgroundColor: '#F4E8CE', borderRadius: 99, color: colors.gold, fontSize: 13, fontWeight: '800', overflow: 'hidden', paddingHorizontal: 11, paddingVertical: 7 },
-  actions: { gap: 12 }, primaryButton: { alignItems: 'center', backgroundColor: colors.sapphire, borderRadius: 16, justifyContent: 'center', minHeight: 58 }, primaryButtonText: { color: colors.white, fontSize: 17, fontWeight: '800' }, secondaryButton: { alignItems: 'center', borderColor: colors.sapphire, borderRadius: 16, borderWidth: 1.5, justifyContent: 'center', minHeight: 56 }, secondaryButtonText: { color: colors.sapphire, fontSize: 17, fontWeight: '700' },
-  signOutButton: { alignItems: 'center', borderColor: '#D6A7A7', borderRadius: 16, borderWidth: 1, justifyContent: 'center', minHeight: 56 }, signOutText: { color: colors.danger, fontSize: 17, fontWeight: '700' }, error: { color: colors.danger, fontSize: 15 }, pressed: { opacity: 0.65 },
-  previewButton: { alignItems: 'center', backgroundColor: colors.navy, borderRadius: 16, gap: 3, justifyContent: 'center', minHeight: 58, paddingHorizontal: 14 }, previewButtonText: { color: colors.white, fontSize: 16, fontWeight: '900' }, previewHint: { color: colors.sapphireSoft, fontSize: 11, fontWeight: '700' },
+  center: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+  },
+
+  pageHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+
+  pageHeaderCopy: {
+    flex: 1,
+    gap: 2,
+  },
+
+  guestHeader: {
+    gap: 5,
+  },
+
+  pageTitle: {
+    fontSize: 28,
+    fontWeight: '900',
+    lineHeight: 34,
+  },
+
+  pageSubtitle: {
+    fontSize: 14.5,
+    lineHeight: 20,
+  },
+
+  profileCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    gap: 18,
+    padding: 18,
+  },
+
+  identityRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 14,
+  },
+
+  avatar: {
+    alignItems: 'center',
+    borderRadius: 40,
+    height: 80,
+    justifyContent: 'center',
+    overflow: 'hidden',
+    width: 80,
+  },
+
+  avatarImage: {
+    height: '100%',
+    width: '100%',
+  },
+
+  avatarCamera: {
+    alignItems: 'center',
+    borderRadius: 14,
+    bottom: 1,
+    height: 28,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: 1,
+    width: 28,
+  },
+
+  avatarText: {
+    fontSize: 23,
+    fontWeight: '900',
+  },
+
+  identityCopy: {
+    flex: 1,
+    gap: 7,
+  },
+
+  nameRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+
+  name: {
+    flex: 1,
+    fontSize: 21,
+    fontWeight: '900',
+    lineHeight: 27,
+  },
+
+  birthDateRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 5,
+  },
+
+  birthDate: {
+    fontSize: 13.5,
+    lineHeight: 18,
+  },
+
+  astrologyRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+
+  astroChip: {
+    alignItems: 'center',
+    borderRadius: 16,
+    flex: 1,
+    gap: 3,
+    minHeight: 78,
+    paddingHorizontal: 7,
+    paddingVertical: 10,
+  },
+
+  astroLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+
+  astroValue: {
+    fontSize: 14,
+    fontWeight: '900',
+  },
+
+  editButton: {
+    alignItems: 'center',
+    borderRadius: 15,
+    flexDirection: 'row',
+    gap: 7,
+    justifyContent: 'center',
+    minHeight: 48,
+  },
+
+  editButtonText: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+
+  calendarCard: {
+    alignItems: 'center',
+    borderRadius: 19,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 12,
+    padding: 14,
+  },
+
+  calendarIcon: {
+    alignItems: 'center',
+    borderRadius: 15,
+    height: 46,
+    justifyContent: 'center',
+    width: 46,
+  },
+
+  calendarCopy: {
+    flex: 1,
+    gap: 3,
+  },
+
+  calendarTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+
+  calendarDescription: {
+    fontSize: 12.5,
+    lineHeight: 17,
+  },
+
+  premiumBadge: {
+    borderRadius: 99,
+    fontSize: 9.5,
+    fontWeight: '900',
+    letterSpacing: 0.6,
+    overflow: 'hidden',
+    paddingHorizontal: 7,
+    paddingVertical: 5,
+  },
+
+  section: {
+    gap: 7,
+  },
+
+  sectionTitle: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    paddingLeft: 4,
+  },
+
+  menuCard: {
+    borderRadius: 19,
+    borderWidth: 1,
+    overflow: 'hidden',
+    paddingHorizontal: 14,
+  },
+
+  menuRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 11,
+    minHeight: 62,
+  },
+
+  menuIcon: {
+    alignItems: 'center',
+    borderRadius: 12,
+    height: 38,
+    justifyContent: 'center',
+    width: 38,
+  },
+
+  menuLabel: {
+    flex: 1,
+    fontSize: 15.5,
+    fontWeight: '600',
+  },
+
+  menuValue: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: 49,
+  },
+
+  signOutButton: {
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 7,
+    justifyContent: 'center',
+    minHeight: 52,
+  },
+
+  signOutText: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+
+  actions: {
+    gap: 12,
+  },
+
+  primaryButton: {
+    alignItems: 'center',
+    backgroundColor: colors.sapphire,
+    borderRadius: 16,
+    justifyContent: 'center',
+    minHeight: 58,
+  },
+
+  primaryButtonText: {
+    color: colors.white,
+    fontSize: 17,
+    fontWeight: '800',
+  },
+
+  secondaryButton: {
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    minHeight: 56,
+  },
+
+  secondaryButtonText: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
+
+  error: {
+    color: colors.danger,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+
+  pressed: {
+    opacity: 0.62,
+  },
+
+  previewButton: {
+    alignItems: 'center',
+    backgroundColor: colors.navy,
+    borderRadius: 16,
+    gap: 3,
+    justifyContent: 'center',
+    minHeight: 58,
+    paddingHorizontal: 14,
+  },
+
+  previewButtonText: {
+    color: colors.white,
+    fontSize: 16,
+    fontWeight: '900',
+  },
+
+  previewHint: {
+    color: colors.sapphireSoft,
+    fontSize: 11,
+    fontWeight: '700',
+  },
 });
