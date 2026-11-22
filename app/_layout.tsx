@@ -55,6 +55,9 @@ function AppShell() {
     <Stack.Screen name="sign-up" options={{ title: messages.routes.signUp, ...authHeader }} />
     <Stack.Screen name="sign-in" options={{ title: messages.routes.signIn, ...authHeader }} />
     <Stack.Screen name="profile-edit" options={{ headerShown: false }} />
+    <Stack.Screen name="blocked-users" options={{ title: locale === 'tr' ? 'Engellediklerim' : 'Blocked Users', ...authHeader }} />
+    <Stack.Screen name="purchase-history" options={{ title: locale === 'tr' ? 'Satın Alma Geçmişi' : 'Purchase History', ...authHeader }} />
+    <Stack.Screen name="premium-membership" options={{ title: locale === 'tr' ? 'Premium Üyeliğim' : 'My Premium Membership', ...authHeader }} />
     <Stack.Screen name="settings" options={{ headerShown: false }} />
     <Stack.Screen name="legal/[document]" options={{ headerShown: false }} />
     <Stack.Screen name="account/deletion" options={{ headerShown: false }} />

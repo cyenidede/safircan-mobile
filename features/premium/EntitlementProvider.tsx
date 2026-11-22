@@ -7,7 +7,7 @@ import type { Entitlement } from '@/types/entitlement';
 
 type EntitlementContextValue = { entitlements: readonly Entitlement[]; loading: boolean; refreshEntitlements: () => Promise<void>; hasEntitlement: (required: Entitlement) => boolean };
 const EntitlementContext = createContext<EntitlementContextValue | null>(null);
-const productIds: readonly Entitlement[] = ['annual_forecast', 'full_chart', 'birth_time_rectification', 'synastry'];
+const productIds: readonly Entitlement[] = ['annual_forecast', 'full_chart', 'birth_time_rectification', 'synastry', 'messaging_subscription', 'safircan_premium', 'sky_membership'];
 
 export function EntitlementProvider({ children }: PropsWithChildren) {
   const { loading: authLoading, session } = useAuth();

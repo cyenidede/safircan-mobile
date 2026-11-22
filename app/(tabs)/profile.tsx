@@ -686,16 +686,7 @@ export default function ProfileScreen() {
             label={
               isTr ? 'Premium Üyeliğim' : 'My Premium Membership'
             }
-            value={
-              premiumActive
-                ? isTr
-                  ? 'Aktif'
-                  : 'Active'
-                : isTr
-                  ? 'Ücretsiz'
-                  : 'Free'
-            }
-            onPress={() => router.push('/premium' as Href)}
+            onPress={() => router.push('/premium-membership' as Href)}
           />
 
           <Divider />
@@ -703,11 +694,7 @@ export default function ProfileScreen() {
           <MenuRow
             icon="ban-outline"
             label={isTr ? 'Engellediklerim' : 'Blocked Users'}
-            onPress={() =>
-              showPending(
-                isTr ? 'Engellediklerim' : 'Blocked Users',
-              )
-            }
+            onPress={() => router.push('/blocked-users' as Href)}
           />
 
           <Divider />
@@ -719,13 +706,7 @@ export default function ProfileScreen() {
                 ? 'Satın Alma Geçmişi'
                 : 'Purchase History'
             }
-            onPress={() =>
-              showPending(
-                isTr
-                  ? 'Satın Alma Geçmişi'
-                  : 'Purchase History',
-              )
-            }
+            onPress={() => router.push('/purchase-history' as Href)}
           />
 
           <Divider />

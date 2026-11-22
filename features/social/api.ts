@@ -11,6 +11,12 @@ export type SoulmateResponse = { success: true; status: 'success' | 'profile_req
 export type SocialMessage = { id: string; senderUserId: string; senderHandle: string | null; body: string; createdAt: string; deliveryStatus?: 'sending' | 'failed' };
 export type GroupMessage = { id: string; body: string; createdAt: string; sender: PublicSocialProfile };
 export type SocialNotificationItem = { notificationId: string; type: 'soulmate_match' | 'private_message' | 'question_answered' | string; conversationId?: string; questionId?: string; handle: string | null; createdAt: string; read: boolean };
+export type BlockedSocialUser = {
+  userId: string;
+  handle: string | null;
+  photoUrl: string | null;
+  blockedAt: string;
+};
 
 export class SocialApiError extends Error {
   constructor(public readonly status: number, public readonly code?: string, message?: string, public readonly usage?: SocialUsage) { super(message || code || 'social_error'); }
@@ -111,6 +117,11 @@ export const getConversation = async (token: string, conversationId: string) => 
 export const sendPrivateMessage = (token: string, conversationId: string, body: string) => socialRequest<{ success: true; messageId: string; createdAt?: string; usage: SocialUsage }>(token, '/api/social/messages', { method: 'POST', body: JSON.stringify({ conversationId, body }) });
 export const getZodiacGroup = (token: string) => socialRequest<{ success: true; group: { sign: string; displayName: string }; messages: GroupMessage[]; usage: SocialUsage }>(token, '/api/social/group');
 export const sendZodiacGroupMessage = (token: string, body: string) => socialRequest<{ success: true; messageId: string; usage: SocialUsage }>(token, '/api/social/group', { method: 'POST', body: JSON.stringify({ body }) });
+export const getBlockedUsers = (token: string) =>
+  socialRequest<{
+    success: true;
+    users: BlockedSocialUser[];
+  }>(token, '/api/social/moderation');
 export const moderateUser = (token: string, input: { action: 'block' | 'unblock' | 'report'; targetUserId?: string; reportedUserId?: string; reportType?: 'user' | 'message' | 'photo'; photoReference?: string; messageId?: string; reason?: string; details?: string }) => socialRequest<{ success: true }>(token, '/api/social/moderation', { method: 'POST', body: JSON.stringify(input) });
 export const getUnreadSocialNotificationCount = async (token: string) => {
   const result = await socialRequest<{ success: true; unreadCount: number; notifications?: Array<SocialNotificationItem & { routeData?: unknown; route_data?: unknown }> }>(token, '/api/social/notifications');
