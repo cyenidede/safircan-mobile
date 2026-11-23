@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { Appearance, AppState } from 'react-native';
-import { getLocales } from 'expo-localization';
+import { getCalendars, getLocales } from 'expo-localization';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getPreferences, savePreferences } from '@/features/settings/api';
 import {
@@ -29,6 +29,18 @@ const storageKey = 'safircan.preferences.v2';
 export function detectSystemLocale(): ActiveLocale {
   const language = getLocales()[0]?.languageCode?.toLowerCase();
   return language === 'tr' ? 'tr' : 'en';
+}
+
+export function detectSystemTimeZone(): string | null {
+  const timeZone = getCalendars()[0]?.timeZone?.trim();
+  if (!timeZone) return null;
+
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone }).format(new Date());
+    return timeZone;
+  } catch {
+    return null;
+  }
 }
 
 function normalizedScheme(value: ReturnType<typeof Appearance.getColorScheme>): 'light' | 'dark' | null {
@@ -68,10 +80,21 @@ function readCachedPreferences(raw: string | null): UserPreferences | null {
         typeof value.hideLastName !== 'boolean' || typeof value.autoAcceptGroupInvites !== 'boolean' ||
         (value.accountStatus !== 'active' && value.accountStatus !== 'suspended' && value.accountStatus !== 'deletion_pending')) return null;
     const preferredLocale = value.preferredLocale === 'tr' || value.preferredLocale === 'en' ? value.preferredLocale : null;
+    const timezoneSource = value.timezoneSource ?? 'system';
+    const preferredTimezone =
+      typeof value.preferredTimezone === 'string' && value.preferredTimezone.trim()
+        ? value.preferredTimezone.trim()
+        : null;
+
     if (value.localeSource === 'manual' && !preferredLocale) return null;
+    if (timezoneSource !== 'system' && timezoneSource !== 'manual') return null;
+    if (timezoneSource === 'manual' && !preferredTimezone) return null;
+
     return {
       preferredLocale: value.localeSource === 'system' ? null : preferredLocale,
       localeSource: value.localeSource,
+      preferredTimezone,
+      timezoneSource,
       theme: value.theme,
       hideLastName: value.hideLastName,
       autoAcceptGroupInvites: value.autoAcceptGroupInvites,
@@ -153,8 +176,34 @@ export function LocaleProvider({ children }: PropsWithChildren) {
     try {
       const next = await getPreferences(token);
       if (generation !== loadGeneration.current) return;
-      setPreferences(next);
-      await AsyncStorage.setItem(storageKey, JSON.stringify(next));
+
+      const systemTimeZone = detectSystemTimeZone();
+      let resolved = next;
+
+      if (
+        systemTimeZone &&
+        next.timezoneSource === 'system' &&
+        next.preferredTimezone !== systemTimeZone
+      ) {
+        const timezoneSynced: UserPreferences = {
+          ...next,
+          preferredTimezone: systemTimeZone,
+          timezoneSource: 'system',
+        };
+
+        try {
+          await savePreferences(token, timezoneSynced);
+          resolved = timezoneSynced;
+        } catch {
+          // Keep server preferences usable and retry timezone sync
+          // on the next foreground refresh.
+        }
+      }
+
+      if (generation !== loadGeneration.current) return;
+      stateRef.current = resolved;
+      setPreferences(resolved);
+      await AsyncStorage.setItem(storageKey, JSON.stringify(resolved));
     } catch {
       if (generation === loadGeneration.current) setPreferencesError('load');
     } finally {
@@ -171,6 +220,18 @@ export function LocaleProvider({ children }: PropsWithChildren) {
     }
     void reloadPreferences();
   }, [cacheReady, reloadPreferences, session?.access_token]);
+
+  useEffect(() => {
+    if (!session?.access_token) return;
+
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void reloadPreferences();
+      }
+    });
+
+    return () => subscription.remove();
+  }, [reloadPreferences, session?.access_token]);
 
   const persist = useCallback(async (createNext: (current: UserPreferences) => UserPreferences) => {
     const token = session?.access_token;

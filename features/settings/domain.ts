@@ -15,6 +15,8 @@ export type NotificationPreferenceKey =
 export type UserPreferences = {
   preferredLocale: ActiveLocale | null;
   localeSource: LocaleSource;
+  preferredTimezone: string | null;
+  timezoneSource: LocaleSource;
   theme: ThemePreference;
   hideLastName: boolean;
   autoAcceptGroupInvites: boolean;
@@ -30,6 +32,8 @@ export type UserPreferences = {
 export const defaultUserPreferences: UserPreferences = {
   preferredLocale: 'tr',
   localeSource: 'manual',
+  preferredTimezone: null,
+  timezoneSource: 'system',
   theme: 'system',
   hideLastName: false,
   autoAcceptGroupInvites: false,
@@ -53,6 +57,8 @@ export function resolveTheme(theme: ThemePreference, systemScheme: 'light' | 'da
 export type PreferencesApiRow = {
   preferred_locale: string | null;
   locale_source: string;
+  preferred_timezone: string | null;
+  timezone_source: string;
   theme: string;
   hide_last_name: unknown;
   auto_accept_group_invites: unknown;
@@ -67,8 +73,15 @@ export type PreferencesApiRow = {
 
 export function deserializePreferences(row: PreferencesApiRow): UserPreferences | null {
   const preferredLocale = row.preferred_locale === 'tr' || row.preferred_locale === 'en' ? row.preferred_locale : null;
+  const preferredTimezone =
+    typeof row.preferred_timezone === 'string' && row.preferred_timezone.trim()
+      ? row.preferred_timezone.trim()
+      : null;
+
   if (row.locale_source !== 'system' && row.locale_source !== 'manual') return null;
   if (row.locale_source === 'manual' && !preferredLocale) return null;
+  if (row.timezone_source !== 'system' && row.timezone_source !== 'manual') return null;
+  if (row.timezone_source === 'manual' && !preferredTimezone) return null;
   if (row.theme !== 'system' && row.theme !== 'light' && row.theme !== 'dark') return null;
   if (typeof row.hide_last_name !== 'boolean' || typeof row.auto_accept_group_invites !== 'boolean') return null;
 
@@ -87,6 +100,8 @@ export function deserializePreferences(row: PreferencesApiRow): UserPreferences 
   return {
     preferredLocale: row.locale_source === 'system' ? null : preferredLocale,
     localeSource: row.locale_source,
+    preferredTimezone,
+    timezoneSource: row.timezone_source,
     theme: row.theme,
     hideLastName: row.hide_last_name,
     autoAcceptGroupInvites: row.auto_accept_group_invites,
@@ -104,6 +119,8 @@ export function serializePreferences(preferences: UserPreferences) {
   return {
     preferred_locale: preferences.localeSource === 'system' ? null : preferences.preferredLocale,
     locale_source: preferences.localeSource,
+    preferred_timezone: preferences.preferredTimezone,
+    timezone_source: preferences.timezoneSource,
     theme: preferences.theme,
     hide_last_name: preferences.hideLastName,
     auto_accept_group_invites: preferences.autoAcceptGroupInvites,
