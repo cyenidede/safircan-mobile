@@ -10,6 +10,7 @@ import {
   resolveTheme,
   type ActiveLocale,
   type LocalePreference,
+  type NotificationPreferenceKey,
   type ThemePreference,
   type UserPreferences,
 } from '@/features/settings/domain';
@@ -50,6 +51,10 @@ type Value = UserPreferences & {
   setTheme: (value: ThemePreference) => Promise<boolean>;
   setHideLastName: (value: boolean) => Promise<boolean>;
   setAutoAcceptGroupInvites: (value: boolean) => Promise<boolean>;
+  setNotificationPreference: (
+    key: NotificationPreferenceKey,
+    value: boolean,
+  ) => Promise<boolean>;
 };
 
 const Context = createContext<Value | null>(null);
@@ -70,6 +75,30 @@ function readCachedPreferences(raw: string | null): UserPreferences | null {
       theme: value.theme,
       hideLastName: value.hideLastName,
       autoAcceptGroupInvites: value.autoAcceptGroupInvites,
+      notificationAll:
+        typeof value.notificationAll === 'boolean'
+          ? value.notificationAll
+          : true,
+      notificationMessages:
+        typeof value.notificationMessages === 'boolean'
+          ? value.notificationMessages
+          : true,
+      notificationSoulmate:
+        typeof value.notificationSoulmate === 'boolean'
+          ? value.notificationSoulmate
+          : true,
+      notificationSky:
+        typeof value.notificationSky === 'boolean'
+          ? value.notificationSky
+          : true,
+      notificationTasksStars:
+        typeof value.notificationTasksStars === 'boolean'
+          ? value.notificationTasksStars
+          : true,
+      notificationAccountPremium:
+        typeof value.notificationAccountPremium === 'boolean'
+          ? value.notificationAccountPremium
+          : true,
       accountStatus: value.accountStatus,
     };
   } catch {
@@ -195,6 +224,11 @@ export function LocaleProvider({ children }: PropsWithChildren) {
     setTheme: (theme) => persist((current) => ({ ...current, theme })),
     setHideLastName: (hideLastName) => persist((current) => ({ ...current, hideLastName })),
     setAutoAcceptGroupInvites: (autoAcceptGroupInvites) => persist((current) => ({ ...current, autoAcceptGroupInvites })),
+    setNotificationPreference: (key, value) =>
+      persist((current) => ({
+        ...current,
+        [key]: value,
+      })),
   }), [locale, localePreference, persist, preferences, preferencesError, preferencesLoading, preferencesSaving, reloadPreferences, resolvedSystemScheme, systemLocale]);
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

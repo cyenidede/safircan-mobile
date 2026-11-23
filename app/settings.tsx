@@ -57,6 +57,19 @@ export default function SettingsScreen() {
 
     <Section title={messages.appearance} palette={palette}><NavigationRow disabled={disabled} label={messages.theme} value={themeValue} onPress={() => setSelector('theme')} palette={palette} /></Section>
     <Section title={messages.language} palette={palette}><NavigationRow disabled={disabled} label={messages.appLanguage} value={localeValue} onPress={() => setSelector('locale')} palette={palette} /></Section>
+
+    <Section
+      title={preferences.locale === 'tr' ? 'Bildirimler' : 'Notifications'}
+      palette={palette}>
+      <NavigationRow
+        disabled={disabled}
+        label={preferences.locale === 'tr' ? 'Bildirim Ayarları' : 'Notification Settings'}
+        value=""
+        onPress={() => router.push('/notification-settings' as never)}
+        palette={palette}
+      />
+    </Section>
+
     <Section title={messages.privacy} palette={palette}>
       <Toggle disabled={disabled} label={messages.hideLastName} value={preferences.hideLastName} onChange={(value) => void preferences.setHideLastName(value)} palette={palette} />
       <Divider palette={palette} />

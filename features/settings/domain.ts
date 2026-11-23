@@ -4,12 +4,26 @@ export type LocalePreference = 'system' | ActiveLocale;
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type AccountStatus = 'active' | 'suspended' | 'deletion_pending';
 
+export type NotificationPreferenceKey =
+  | 'notificationAll'
+  | 'notificationMessages'
+  | 'notificationSoulmate'
+  | 'notificationSky'
+  | 'notificationTasksStars'
+  | 'notificationAccountPremium';
+
 export type UserPreferences = {
   preferredLocale: ActiveLocale | null;
   localeSource: LocaleSource;
   theme: ThemePreference;
   hideLastName: boolean;
   autoAcceptGroupInvites: boolean;
+  notificationAll: boolean;
+  notificationMessages: boolean;
+  notificationSoulmate: boolean;
+  notificationSky: boolean;
+  notificationTasksStars: boolean;
+  notificationAccountPremium: boolean;
   accountStatus: AccountStatus;
 };
 
@@ -19,6 +33,12 @@ export const defaultUserPreferences: UserPreferences = {
   theme: 'system',
   hideLastName: false,
   autoAcceptGroupInvites: false,
+  notificationAll: true,
+  notificationMessages: true,
+  notificationSoulmate: true,
+  notificationSky: true,
+  notificationTasksStars: true,
+  notificationAccountPremium: true,
   accountStatus: 'active',
 };
 
@@ -36,6 +56,12 @@ export type PreferencesApiRow = {
   theme: string;
   hide_last_name: unknown;
   auto_accept_group_invites: unknown;
+  notification_all: unknown;
+  notification_messages: unknown;
+  notification_soulmate: unknown;
+  notification_sky: unknown;
+  notification_tasks_stars: unknown;
+  notification_account_premium: unknown;
   account_status: string;
 };
 
@@ -45,6 +71,18 @@ export function deserializePreferences(row: PreferencesApiRow): UserPreferences 
   if (row.locale_source === 'manual' && !preferredLocale) return null;
   if (row.theme !== 'system' && row.theme !== 'light' && row.theme !== 'dark') return null;
   if (typeof row.hide_last_name !== 'boolean' || typeof row.auto_accept_group_invites !== 'boolean') return null;
+
+  if (
+    typeof row.notification_all !== 'boolean' ||
+    typeof row.notification_messages !== 'boolean' ||
+    typeof row.notification_soulmate !== 'boolean' ||
+    typeof row.notification_sky !== 'boolean' ||
+    typeof row.notification_tasks_stars !== 'boolean' ||
+    typeof row.notification_account_premium !== 'boolean'
+  ) {
+    return null;
+  }
+
   if (row.account_status !== 'active' && row.account_status !== 'suspended' && row.account_status !== 'deletion_pending') return null;
   return {
     preferredLocale: row.locale_source === 'system' ? null : preferredLocale,
@@ -52,6 +90,12 @@ export function deserializePreferences(row: PreferencesApiRow): UserPreferences 
     theme: row.theme,
     hideLastName: row.hide_last_name,
     autoAcceptGroupInvites: row.auto_accept_group_invites,
+    notificationAll: row.notification_all,
+    notificationMessages: row.notification_messages,
+    notificationSoulmate: row.notification_soulmate,
+    notificationSky: row.notification_sky,
+    notificationTasksStars: row.notification_tasks_stars,
+    notificationAccountPremium: row.notification_account_premium,
     accountStatus: row.account_status,
   };
 }
@@ -63,5 +107,11 @@ export function serializePreferences(preferences: UserPreferences) {
     theme: preferences.theme,
     hide_last_name: preferences.hideLastName,
     auto_accept_group_invites: preferences.autoAcceptGroupInvites,
+    notification_all: preferences.notificationAll,
+    notification_messages: preferences.notificationMessages,
+    notification_soulmate: preferences.notificationSoulmate,
+    notification_sky: preferences.notificationSky,
+    notification_tasks_stars: preferences.notificationTasksStars,
+    notification_account_premium: preferences.notificationAccountPremium,
   };
 }
