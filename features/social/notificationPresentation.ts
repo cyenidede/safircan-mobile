@@ -48,7 +48,7 @@ export function formatNotificationCount(count: number) {
   return count > 99 ? '99+' : String(Math.max(0, count));
 }
 
-export function matchesNotificationRead(item: SocialNotificationItem, type: 'soulmate_match' | 'private_message' | 'question_answered', entityId?: string) {
+export function matchesNotificationRead(item: SocialNotificationItem, type: 'soulmate_match' | 'private_message' | 'question_answered' | 'birthday', entityId?: string) {
   if (item.type !== type) return false;
   if (!entityId) return true;
   return type === 'question_answered' ? item.questionId === entityId : item.conversationId === entityId;

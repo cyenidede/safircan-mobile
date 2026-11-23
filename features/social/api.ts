@@ -10,7 +10,7 @@ export type SoulmateCandidate = { profile: PublicSocialProfile; match: SoulmateM
 export type SoulmateResponse = { success: true; status: 'success' | 'profile_required'; candidates: SoulmateCandidate[]; newCount: number; total: number; page: number; hasMore: boolean };
 export type SocialMessage = { id: string; senderUserId: string; senderHandle: string | null; body: string; createdAt: string; deliveryStatus?: 'sending' | 'failed' };
 export type GroupMessage = { id: string; body: string; createdAt: string; sender: PublicSocialProfile };
-export type SocialNotificationItem = { notificationId: string; type: 'soulmate_match' | 'private_message' | 'question_answered' | string; conversationId?: string; questionId?: string; handle: string | null; createdAt: string; read: boolean };
+export type SocialNotificationItem = { notificationId: string; type: 'soulmate_match' | 'private_message' | 'question_answered' | 'birthday' | string; conversationId?: string; questionId?: string; handle: string | null; createdAt: string; read: boolean };
 export type BlockedSocialUser = {
   userId: string;
   handle: string | null;
@@ -132,6 +132,6 @@ export const getUnreadSocialNotificationCount = async (token: string) => {
   });
   return { ...result, notifications };
 };
-export const markSocialNotificationsRead = (token: string, input: { type: 'soulmate_match' | 'private_message' | 'question_answered'; entityId?: string }) => socialRequest<{ success: true; unreadCount: number }>(token, '/api/social/notifications', { method: 'PATCH', body: JSON.stringify(input) });
+export const markSocialNotificationsRead = (token: string, input: { type: 'soulmate_match' | 'private_message' | 'question_answered' | 'birthday'; entityId?: string }) => socialRequest<{ success: true; unreadCount: number }>(token, '/api/social/notifications', { method: 'PATCH', body: JSON.stringify(input) });
 export const registerSocialPushToken = (token: string, input: { token: string; platform: 'ios' | 'android'; deviceId: string }) => socialRequest<{ success: true }>(token, '/api/social/push-token', { method: 'PUT', body: JSON.stringify(input) });
 export const disableSocialPushToken = (token: string, deviceId: string) => socialRequest<{ success: true }>(token, '/api/social/push-token', { method: 'DELETE', body: JSON.stringify({ deviceId }) });

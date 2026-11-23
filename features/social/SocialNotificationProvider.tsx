@@ -15,7 +15,7 @@ import { matchesNotificationRead } from './notificationPresentation';
 const PROMPT_DISMISSED_KEY = 'safircan.social.push-prompt-dismissed.v1';
 const PENDING_ROUTE_KEY = 'safircan.social.pending-notification-route.v1';
 
-type NotificationType = 'soulmate_match' | 'private_message' | 'question_answered';
+type NotificationType = 'soulmate_match' | 'private_message' | 'question_answered' | 'birthday';
 type NotificationResponse = { notification: { request: { content: { data?: Record<string, unknown> } } } };
 type ContextValue = {
   unreadCount: number;
@@ -38,6 +38,7 @@ export function safeNotificationRoute(data: Record<string, unknown> | undefined)
   if (!data) return null;
   const routeData = typeof data.route_data === 'object' && data.route_data !== null ? data.route_data as Record<string, unknown> : typeof data.routeData === 'object' && data.routeData !== null ? data.routeData as Record<string, unknown> : data;
   if (data.type === 'soulmate_match' || data.route === '/soulmate') return '/soulmate' as Href;
+  if (data.type === 'birthday' || data.route === '/profile') return '/profile' as Href;
   if ((data.type === 'private_message' || data.route === '/private-chat') && typeof data.conversationId === 'string') {
     return { pathname: '/private-chat', params: { conversationId: data.conversationId } } as Href;
   }
@@ -104,8 +105,14 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
     let received: { remove: () => void } | undefined;
     let opened: { remove: () => void } | undefined;
     const openResponse = (response: NotificationResponse) => {
-      const route = safeNotificationRoute(response.notification.request.content.data);
+      const data = response.notification.request.content.data;
+      const route = safeNotificationRoute(data);
       if (!route) return;
+
+      if (data?.type === 'birthday') {
+        void markRead('birthday');
+      }
+
       if (session?.access_token) router.push(route);
       else void AsyncStorage.setItem(PENDING_ROUTE_KEY, JSON.stringify(route)).then(() => router.push('/sign-in'));
     };
@@ -118,7 +125,7 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
       if (active && response) await notifications.clearLastNotificationResponseAsync().then(() => openResponse(response));
     }).catch(() => undefined);
     return () => { active = false; received?.remove(); opened?.remove(); };
-  }, [refreshUnread, session?.access_token]);
+  }, [markRead, refreshUnread, session?.access_token]);
 
   useEffect(() => {
     if (!session?.access_token) return;
