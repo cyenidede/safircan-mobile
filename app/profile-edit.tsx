@@ -182,6 +182,18 @@ const INTEREST_OPTIONS: ChoiceOption<
     label: 'Kahve Falı',
   },
   {
+    value: 'katina',
+    label: 'Katina',
+  },
+  {
+    value: 'water_reading',
+    label: 'Su Falı',
+  },
+  {
+    value: 'playing_cards',
+    label: 'İskambil',
+  },
+  {
     value: 'relationships',
     label: 'İlişkiler',
   },
@@ -793,6 +805,22 @@ export default function ProfileEditScreen() {
 
               if (value) {
                 setBirthTime(null);
+
+                Alert.alert(
+                  'Rektifikasyon (doğum saati çalışması) ister misin?',
+                  'Doğum saatini bilmiyorsan, yaşamındaki önemli tarihler üzerinden doğum saati çalışması yapabiliriz.',
+                  [
+                    {
+                      text: 'Şimdi Değil',
+                      style: 'cancel',
+                    },
+                    {
+                      text: 'Evet, İsterim',
+                      onPress: () =>
+                        router.push('/rectification'),
+                    },
+                  ],
+                );
               }
             }}
             trackColor={{
