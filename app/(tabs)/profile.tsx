@@ -682,6 +682,14 @@ export default function ProfileScreen() {
           <Divider />
 
           <MenuRow
+            icon="person-add-outline"
+            label={isTr ? 'Arkada\u015f\u0131n\u0131 Davet Et' : 'Invite Friends'}
+            onPress={() => router.push('/invite-friends' as Href)}
+          />
+
+          <Divider />
+
+          <MenuRow
             icon="diamond-outline"
             label={
               isTr ? 'Premium Üyeliğim' : 'My Premium Membership'
