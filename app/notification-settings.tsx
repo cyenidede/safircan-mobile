@@ -7,6 +7,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useState,
 } from 'react';
 import {
   ActivityIndicator,
@@ -24,6 +25,8 @@ import {
 } from '@/constants/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { NotificationPreferenceKey } from '@/features/settings/domain';
+import { remotePushAvailable } from '@/features/social/notificationRuntime';
+import { useSocialNotifications } from '@/features/social/SocialNotificationProvider';
 import { useLocale } from '@/localization';
 
 export default function NotificationSettingsScreen() {
@@ -31,6 +34,14 @@ export default function NotificationSettingsScreen() {
     loading: authLoading,
     session,
   } = useAuth();
+
+  const {
+    enablePush,
+    shouldPrompt,
+  } = useSocialNotifications();
+
+  const [enablingPush, setEnablingPush] =
+    useState(false);
 
   const preferences = useLocale();
 
@@ -74,6 +85,21 @@ export default function NotificationSettingsScreen() {
       value,
     );
   };
+
+  const turnOnPush = useCallback(async () => {
+    if (enablingPush) return;
+
+    setEnablingPush(true);
+
+    try {
+      await enablePush();
+    } finally {
+      setEnablingPush(false);
+    }
+  }, [
+    enablePush,
+    enablingPush,
+  ]);
 
   if (
     authLoading ||
@@ -172,6 +198,67 @@ export default function NotificationSettingsScreen() {
             </Text>
           </View>
         </View>
+
+        {shouldPrompt && remotePushAvailable ? (
+          <Pressable
+            accessibilityLabel={
+              isTr
+                ? 'Telefon bildirimlerini aç'
+                : 'Enable phone notifications'
+            }
+            accessibilityRole="button"
+            disabled={enablingPush}
+            onPress={() => void turnOnPush()}
+            style={({ pressed }) => [
+              styles.card,
+              {
+                backgroundColor:
+                  palette.surface,
+                borderColor:
+                  palette.border,
+              },
+              pressed && styles.pressed,
+              enablingPush && styles.disabled,
+            ]}>
+            <View style={styles.row}>
+              <Ionicons
+                color={palette.sapphire}
+                name="notifications-outline"
+                size={21}
+              />
+
+              <Text
+                style={[
+                  styles.rowLabel,
+                  {
+                    color: palette.navy,
+                  },
+                ]}>
+                {isTr
+                  ? 'Telefon bildirimlerini aç'
+                  : 'Enable phone notifications'}
+              </Text>
+
+              {enablingPush ? (
+                <ActivityIndicator
+                  color={palette.sapphire}
+                  size="small"
+                />
+              ) : (
+                <Text
+                  style={[
+                    styles.retryText,
+                    {
+                      color:
+                        palette.sapphire,
+                    },
+                  ]}>
+                  {isTr ? 'Aç' : 'Enable'}
+                </Text>
+              )}
+            </View>
+          </Pressable>
+        ) : null}
 
         {preferences.preferencesError ? (
           <View

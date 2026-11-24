@@ -9,6 +9,7 @@ const chat = readFileSync(new URL('./PrivateChatExperience.tsx', import.meta.url
 const community = readFileSync(new URL('./CommunityExperience.tsx', import.meta.url), 'utf8');
 const runtime = readFileSync(new URL('./notificationRuntime.ts', import.meta.url), 'utf8');
 const panel = readFileSync(new URL('./SocialNotificationsPanel.tsx', import.meta.url), 'utf8');
+const notificationSettings = readFileSync(new URL('../../app/notification-settings.tsx', import.meta.url), 'utf8');
 
 test('badge is hidden at zero and capped at 99+', () => {
   assert.match(profile, /unreadCount > 0/);
@@ -80,4 +81,74 @@ test('question detail marks only its matching answered notification without bloc
   assert.doesNotMatch(detail, /await markRead\('question_answered'/);
   assert.match(provider, /matchesNotificationRead\(item, type, entityId\)/);
   assert.match(provider, /applyCount\(result\.unreadCount\)/);
+});
+test('authenticated native builds silently sync only already granted push permission', () => {
+  const authEffect =
+    provider.match(
+      /useEffect\(\(\) => \{\s*const userId = session\?\.user\.id;[\s\S]*?\}, \[\s*authLoading,\s*dismissPrompt,\s*enablePush,\s*session\?\.user\.id,\s*\]\);/,
+    )?.[0] ?? '';
+
+  assert.match(
+    authEffect,
+    /getPermissionsAsync\(\)/,
+  );
+
+  assert.match(
+    authEffect,
+    /permission\.status === 'granted'/,
+  );
+
+  assert.match(
+    authEffect,
+    /await enablePush\(\)/,
+  );
+
+  assert.doesNotMatch(
+    authEffect,
+    /requestPermissionsAsync\(\)/,
+  );
+});
+
+test('notification settings owns the user initiated push permission CTA', () => {
+  assert.match(
+    notificationSettings,
+    /useSocialNotifications/,
+  );
+
+  assert.match(
+    notificationSettings,
+    /shouldPrompt && remotePushAvailable/,
+  );
+
+  assert.match(
+    notificationSettings,
+    /onPress=\{\(\) => void turnOnPush\(\)\}/,
+  );
+
+  assert.match(
+    notificationSettings,
+    /await enablePush\(\)/,
+  );
+
+  assert.match(
+    provider,
+    /requestPermissionsAsync\(\)/,
+  );
+});
+
+test('push denial remains recoverable until the operating system blocks asking again', () => {
+  assert.match(
+    provider,
+    /permission\.canAskAgain !== false/,
+  );
+
+  assert.match(
+    provider,
+    /permission\.canAskAgain === false[\s\S]*?await dismissPrompt\(\)/,
+  );
+
+  assert.match(
+    provider,
+    /setShouldPrompt\(true\)/,
+  );
 });

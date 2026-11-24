@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { router, type Href } from 'expo-router';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -50,10 +50,11 @@ export function safeNotificationRoute(data: Record<string, unknown> | undefined)
 }
 
 export function SocialNotificationProvider({ children }: PropsWithChildren) {
-  const { session } = useAuth();
+  const { session, loading: authLoading } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<SocialNotificationItem[]>([]);
   const [shouldPrompt, setShouldPrompt] = useState(false);
+  const initializedPushUserId = useRef<string | null>(null);
 
   const applyCount = useCallback(async (count: number) => {
     const safeCount = Math.max(0, Math.trunc(count) || 0);
@@ -81,9 +82,38 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
     try {
       const notifications = await loadNotificationsModule();
       if (!notifications) return false;
-      let permission = await notifications.getPermissionsAsync();
-      if (permission.status !== 'granted') permission = await notifications.requestPermissionsAsync();
-      if (permission.status !== 'granted') { await dismissPrompt(); return false; }
+
+      if (Platform.OS === 'android') {
+        await notifications.setNotificationChannelAsync(
+          'default',
+          {
+            name: 'Genel bildirimler',
+            importance:
+              notifications.AndroidImportance.DEFAULT,
+          },
+        );
+      }
+
+      let permission =
+        await notifications.getPermissionsAsync();
+
+      if (
+        permission.status !== 'granted' &&
+        permission.canAskAgain !== false
+      ) {
+        permission =
+          await notifications.requestPermissionsAsync();
+      }
+
+      if (permission.status !== 'granted') {
+        if (permission.canAskAgain === false) {
+          await dismissPrompt();
+        } else {
+          setShouldPrompt(true);
+        }
+
+        return false;
+      }
       const easProjectId = projectId();
       if (!easProjectId) return false;
       const token = await notifications.getExpoPushTokenAsync({ projectId: easProjectId });
@@ -94,6 +124,52 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
   }, [dismissPrompt, session?.access_token]);
 
   useEffect(() => { void AsyncStorage.getItem(PROMPT_DISMISSED_KEY).then((value) => setShouldPrompt(value !== '1')); }, []);
+
+  useEffect(() => {
+    const userId = session?.user.id;
+
+    if (!userId) {
+      initializedPushUserId.current = null;
+      return;
+    }
+
+    if (
+      authLoading ||
+      !remotePushAvailable ||
+      initializedPushUserId.current === userId
+    ) {
+      return;
+    }
+
+    initializedPushUserId.current = userId;
+
+    void loadNotificationsModule()
+      .then(async (notifications) => {
+        if (!notifications) return;
+
+        const permission =
+          await notifications.getPermissionsAsync();
+
+        if (permission.status === 'granted') {
+          await enablePush();
+          return;
+        }
+
+        if (permission.canAskAgain === false) {
+          await dismissPrompt();
+          return;
+        }
+
+        setShouldPrompt(true);
+      })
+      .catch(() => undefined);
+  }, [
+    authLoading,
+    dismissPrompt,
+    enablePush,
+    session?.user.id,
+  ]);
+
   useEffect(() => { void refreshUnread(); }, [refreshUnread]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') void refreshUnread(); });
