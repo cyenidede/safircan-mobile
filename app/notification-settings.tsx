@@ -11,6 +11,7 @@ import {
 } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Pressable,
   StyleSheet,
   Switch,
@@ -37,6 +38,8 @@ export default function NotificationSettingsScreen() {
 
   const {
     enablePush,
+    pushPermissionBlocked,
+    refreshPushPermission,
     shouldPrompt,
   } = useSocialNotifications();
 
@@ -69,9 +72,11 @@ export default function NotificationSettingsScreen() {
     useCallback(() => {
       if (session?.access_token) {
         void preferences.reloadPreferences();
+        void refreshPushPermission();
       }
     }, [
       preferences.reloadPreferences,
+      refreshPushPermission,
       session?.access_token,
     ]),
   );
@@ -100,6 +105,14 @@ export default function NotificationSettingsScreen() {
     enablePush,
     enablingPush,
   ]);
+
+  const openNotificationSettings = useCallback(async () => {
+    try {
+      await Linking.openSettings();
+    } catch {
+      // System settings may be unavailable on unsupported environments.
+    }
+  }, []);
 
   if (
     authLoading ||
@@ -199,16 +212,26 @@ export default function NotificationSettingsScreen() {
           </View>
         </View>
 
-        {shouldPrompt && remotePushAvailable ? (
+        {(shouldPrompt || pushPermissionBlocked) && remotePushAvailable ? (
           <Pressable
             accessibilityLabel={
-              isTr
-                ? 'Telefon bildirimlerini aç'
-                : 'Enable phone notifications'
+              pushPermissionBlocked
+                ? isTr
+                  ? 'Telefon bildirimleri kapalı'
+                  : 'Phone notifications are disabled'
+                : isTr
+                  ? 'Telefon bildirimlerini aç'
+                  : 'Enable phone notifications'
             }
             accessibilityRole="button"
-            disabled={enablingPush}
-            onPress={() => void turnOnPush()}
+            disabled={!pushPermissionBlocked && enablingPush}
+            onPress={() => {
+              if (pushPermissionBlocked) {
+                void openNotificationSettings();
+              } else {
+                void turnOnPush();
+              }
+            }}
             style={({ pressed }) => [
               styles.card,
               {
@@ -218,12 +241,12 @@ export default function NotificationSettingsScreen() {
                   palette.border,
               },
               pressed && styles.pressed,
-              enablingPush && styles.disabled,
+              !pushPermissionBlocked && enablingPush && styles.disabled,
             ]}>
             <View style={styles.row}>
               <Ionicons
                 color={palette.sapphire}
-                name="notifications-outline"
+                name={pushPermissionBlocked ? 'settings-outline' : 'notifications-outline'}
                 size={21}
               />
 
@@ -234,12 +257,16 @@ export default function NotificationSettingsScreen() {
                     color: palette.navy,
                   },
                 ]}>
-                {isTr
-                  ? 'Telefon bildirimlerini aç'
-                  : 'Enable phone notifications'}
+                {pushPermissionBlocked
+                  ? isTr
+                    ? 'Telefon bildirimleri kapalı'
+                    : 'Phone notifications are disabled'
+                  : isTr
+                    ? 'Telefon bildirimlerini aç'
+                    : 'Enable phone notifications'}
               </Text>
 
-              {enablingPush ? (
+              {!pushPermissionBlocked && enablingPush ? (
                 <ActivityIndicator
                   color={palette.sapphire}
                   size="small"
@@ -253,7 +280,13 @@ export default function NotificationSettingsScreen() {
                         palette.sapphire,
                     },
                   ]}>
-                  {isTr ? 'Aç' : 'Enable'}
+                  {pushPermissionBlocked
+                    ? isTr
+                      ? 'Ayarlardan Aç'
+                      : 'Open Settings'
+                    : isTr
+                      ? 'Aç'
+                      : 'Enable'}
                 </Text>
               )}
             </View>

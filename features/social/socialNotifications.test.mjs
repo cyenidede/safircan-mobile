@@ -117,12 +117,7 @@ test('notification settings owns the user initiated push permission CTA', () => 
 
   assert.match(
     notificationSettings,
-    /shouldPrompt && remotePushAvailable/,
-  );
-
-  assert.match(
-    notificationSettings,
-    /onPress=\{\(\) => void turnOnPush\(\)\}/,
+    /\(shouldPrompt \|\| pushPermissionBlocked\) && remotePushAvailable/,
   );
 
   assert.match(
@@ -132,7 +127,49 @@ test('notification settings owns the user initiated push permission CTA', () => 
 
   assert.match(
     provider,
+    /permission\.status !== 'granted' &&[\s\S]*?permission\.canAskAgain !== false/,
+  );
+
+  assert.match(
+    provider,
     /requestPermissionsAsync\(\)/,
+  );
+});
+
+test('blocked push permission opens system settings and refreshes after returning', () => {
+  assert.match(
+    provider,
+    /pushPermissionBlocked/,
+  );
+
+  assert.match(
+    provider,
+    /const refreshPushPermission = useCallback\(async \(\) => \{/,
+  );
+
+  assert.match(
+    provider,
+    /permission\.canAskAgain === false[\s\S]*?setPushPermissionBlocked\(true\)/,
+  );
+
+  assert.match(
+    notificationSettings,
+    /Linking\.openSettings\(\)/,
+  );
+
+  assert.match(
+    notificationSettings,
+    /Ayarlardan Aç/,
+  );
+
+  assert.match(
+    notificationSettings,
+    /if \(pushPermissionBlocked\) \{[\s\S]*?openNotificationSettings\(\)/,
+  );
+
+  assert.match(
+    notificationSettings,
+    /useFocusEffect\([\s\S]*?refreshPushPermission\(\)/,
   );
 });
 
@@ -144,11 +181,11 @@ test('push denial remains recoverable until the operating system blocks asking a
 
   assert.match(
     provider,
-    /permission\.canAskAgain === false[\s\S]*?await dismissPrompt\(\)/,
+    /permission\.canAskAgain === false[\s\S]*?setPushPermissionBlocked\(true\)[\s\S]*?await dismissPrompt\(\)/,
   );
 
   assert.match(
     provider,
-    /setShouldPrompt\(true\)/,
+    /setPushPermissionBlocked\(false\)[\s\S]*?setShouldPrompt\(true\)/,
   );
 });

@@ -21,10 +21,12 @@ type ContextValue = {
   unreadCount: number;
   notifications: SocialNotificationItem[];
   shouldPrompt: boolean;
+  pushPermissionBlocked: boolean;
   refreshUnread: () => Promise<void>;
   markRead: (type: NotificationType, entityId?: string) => Promise<void>;
   enablePush: () => Promise<boolean>;
   dismissPrompt: () => Promise<void>;
+  refreshPushPermission: () => Promise<void>;
 };
 
 const Context = createContext<ContextValue | null>(null);
@@ -54,6 +56,7 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<SocialNotificationItem[]>([]);
   const [shouldPrompt, setShouldPrompt] = useState(false);
+  const [pushPermissionBlocked, setPushPermissionBlocked] = useState(false);
   const initializedPushUserId = useRef<string | null>(null);
 
   const applyCount = useCallback(async (count: number) => {
@@ -107,8 +110,10 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
 
       if (permission.status !== 'granted') {
         if (permission.canAskAgain === false) {
+          setPushPermissionBlocked(true);
           await dismissPrompt();
         } else {
+          setPushPermissionBlocked(false);
           setShouldPrompt(true);
         }
 
@@ -118,10 +123,48 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
       if (!easProjectId) return false;
       const token = await notifications.getExpoPushTokenAsync({ projectId: easProjectId });
       await registerSocialPushToken(session.access_token, { token: token.data, platform: Platform.OS, deviceId: await getSocialPushDeviceId() });
+      setPushPermissionBlocked(false);
       await dismissPrompt();
       return true;
     } catch { return false; }
   }, [dismissPrompt, session?.access_token]);
+
+  const refreshPushPermission = useCallback(async () => {
+    if (
+      !remotePushAvailable ||
+      !session?.access_token ||
+      !Device.isDevice ||
+      (Platform.OS !== 'ios' && Platform.OS !== 'android')
+    ) {
+      setPushPermissionBlocked(false);
+      return;
+    }
+
+    try {
+      const notifications = await loadNotificationsModule();
+      if (!notifications) return;
+
+      const permission = await notifications.getPermissionsAsync();
+
+      if (permission.status === 'granted') {
+        setPushPermissionBlocked(false);
+        setShouldPrompt(false);
+        await enablePush();
+        return;
+      }
+
+      if (permission.canAskAgain === false) {
+        setPushPermissionBlocked(true);
+        setShouldPrompt(false);
+        return;
+      }
+
+      setPushPermissionBlocked(false);
+      setShouldPrompt(true);
+    } catch {
+      // Permission refresh is best effort.
+    }
+  }, [enablePush, session?.access_token]);
 
   useEffect(() => { void AsyncStorage.getItem(PROMPT_DISMISSED_KEY).then((value) => setShouldPrompt(value !== '1')); }, []);
 
@@ -130,6 +173,7 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
 
     if (!userId) {
       initializedPushUserId.current = null;
+      setPushPermissionBlocked(false);
       return;
     }
 
@@ -151,15 +195,18 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
           await notifications.getPermissionsAsync();
 
         if (permission.status === 'granted') {
+          setPushPermissionBlocked(false);
           await enablePush();
           return;
         }
 
         if (permission.canAskAgain === false) {
+          setPushPermissionBlocked(true);
           await dismissPrompt();
           return;
         }
 
+        setPushPermissionBlocked(false);
         setShouldPrompt(true);
       })
       .catch(() => undefined);
@@ -216,7 +263,27 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
     }).catch(() => undefined);
   }, [session?.access_token]);
 
-  const value = useMemo<ContextValue>(() => ({ unreadCount, notifications, shouldPrompt, refreshUnread, markRead, enablePush, dismissPrompt }), [dismissPrompt, enablePush, markRead, notifications, refreshUnread, shouldPrompt, unreadCount]);
+  const value = useMemo<ContextValue>(() => ({
+    unreadCount,
+    notifications,
+    shouldPrompt,
+    pushPermissionBlocked,
+    refreshUnread,
+    markRead,
+    enablePush,
+    dismissPrompt,
+    refreshPushPermission,
+  }), [
+    dismissPrompt,
+    enablePush,
+    markRead,
+    notifications,
+    pushPermissionBlocked,
+    refreshPushPermission,
+    refreshUnread,
+    shouldPrompt,
+    unreadCount,
+  ]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
