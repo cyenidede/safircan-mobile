@@ -19,6 +19,7 @@ export const hasEntitlement = (
   if (required === 'free') return true;
   if (required === 'birth_time_rectification') return current === 'birth_time_rectification';
   if (required === 'synastry') return current === 'synastry';
+  if (required === 'messaging_subscription') return current === 'messaging_subscription';
   if (current === 'full_chart') return required === 'full_chart' || required === 'annual_forecast';
   return current === required;
 };

@@ -9,6 +9,7 @@ export type PremiumProduct = {
   ctaLabel: string;
   badge?: string;
   features: readonly string[];
+  productType?: 'non-consumable' | 'subscription';
 };
 
 // Prototip fiyatlarıdır. Production sürümünde fiyatlar StoreKit üzerinden
@@ -75,10 +76,12 @@ export const PREMIUM_PRODUCTS: Record<PremiumProductId, PremiumProduct> = {
   },
   messaging_subscription: {
     id: 'messaging_subscription',
+    // TODO(Store): Resmî App Store / Google Play abonelik kimliği mağaza kurulumu sırasında eklenecek.
     title: 'Mesajlaşma Üyeliği',
     prototypePrice: '250 TL / ay',
     description: 'Ruh Eşi ve Burç Grupları alanlarında sınırsız mesajlaş.',
     ctaLabel: 'SINIRSIZ MESAJLAŞMAYA GEÇ',
+    productType: 'subscription',
     features: ['Sınırsız özel mesajlaşma', 'Burç grubunda sınırsız mesajlaşma'],
   },
 };
@@ -97,4 +100,5 @@ export const PREMIUM_PRODUCT_ORDER: readonly PremiumProductId[] = [
   'annual_forecast',
   'full_chart',
   'synastry',
+  'messaging_subscription',
 ];

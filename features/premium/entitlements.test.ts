@@ -11,3 +11,9 @@ assert(hasPremiumAccess('synastry', 'advanced-synastry'), 'synastry must unlock 
 assert(!hasEntitlement('synastry', 'full_chart'), 'synastry must not unlock full_chart');
 assert(!hasEntitlement('synastry', 'annual_forecast'), 'synastry must not unlock annual_forecast');
 assert(!hasEntitlement('synastry', 'birth_time_rectification'), 'synastry must not unlock rectification');
+assert(hasEntitlement('messaging_subscription', 'messaging_subscription'), 'messaging subscription must unlock messaging');
+assert(!hasEntitlement('full_chart', 'messaging_subscription'), 'full_chart must not unlock messaging');
+assert(!hasEntitlement('synastry', 'messaging_subscription'), 'synastry must not unlock messaging');
+assert(!hasEntitlement('messaging_subscription', 'full_chart'), 'messaging must not unlock full_chart');
+assert(!hasEntitlement('messaging_subscription', 'annual_forecast'), 'messaging must not unlock annual forecast');
+assert(!hasEntitlement('messaging_subscription', 'synastry'), 'messaging must not unlock synastry');
