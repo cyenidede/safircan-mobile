@@ -6,6 +6,8 @@ import { colors } from '@/constants/theme';
 import { getMoonCalendar, type MoonCalendarResponse } from './api/moon-calendar';
 import { localizeZodiacSignForLocale } from './zodiac';
 import { useLocale, usePalette } from '@/localization';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { completeDirectSafirTask } from '@/features/tasks/api';
 
 const TIME_ZONE = 'Europe/Istanbul';
 
@@ -29,6 +31,7 @@ function phaseDate(instant: string, locale: string) {
 }
 
 export function MoonCalendarExperience() {
+  const { session } = useAuth();
   const {locale,messages}=useLocale(); const palette=usePalette(); const m=messages.moonCalendar; const intlLocale=locale==='tr'?'tr-TR':'en-US';
   const phaseLabel=(value:string)=>{const v=value.toLocaleLowerCase('tr-TR').replaceAll(' ','');if(v.includes('yeni'))return m.newMoon;if(v.includes('büyüyenhilal'))return m.waxingCrescent;if(v.includes('ilkdördün'))return m.firstQuarter;if(v.includes('büyüyenşişkin'))return m.waxingGibbous;if(v.includes('dolu'))return m.fullMoon;if(v.includes('küçülenşişkin'))return m.waningGibbous;if(v.includes('sondördün'))return m.lastQuarter;if(v.includes('küçülenhilal'))return m.waningCrescent;return value;};
   const meaningLabel=(value:string)=>{if(locale==='tr')return value;const v=value.toLocaleLowerCase('tr-TR');if(v.includes('bırakma')||v.includes('sadeleşme'))return m.releaseMeaning;if(v.includes('yeni niyet')||v.includes('başlangıç'))return m.newMeaning;if(v.includes('harekete geç')||v.includes('somutlaştır'))return m.actionMeaning;return value;};
@@ -40,8 +43,24 @@ export function MoonCalendarExperience() {
   const load = useCallback(async () => {
     setLoading(true);
     setError(false);
-    try { setResult(await getMoonCalendar(month)); } catch { setError(true); } finally { setLoading(false); }
-  }, [month]);
+    try {
+      const nextResult =
+        await getMoonCalendar(month);
+
+      setResult(nextResult);
+
+      if (session?.access_token) {
+        void completeDirectSafirTask(
+          session.access_token,
+          'moon_center_explore',
+        ).catch(() => undefined);
+      }
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [month, session?.access_token]);
 
   useEffect(() => { void load(); }, [load]);
 

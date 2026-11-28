@@ -6,6 +6,7 @@ import { Screen } from '@/components/Screen';
 import { colors } from '@/constants/theme';
 import { useLocale, usePalette } from '@/localization';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { completeDirectSafirTask } from '@/features/tasks/api';
 import { getDailyTransits, type DailyTransitsResponse } from './api/daily-transits';
 import { resolveCurrentBirthProfile, type CurrentBirthInput } from './birthInputStorage';
 import { dominantTransitTheme, formatTransitDate, presentTransit } from './transitPresentation';
@@ -27,8 +28,18 @@ export function DailyTransitsExperience() {
       setProfile(nextProfile);
       if (!nextProfile?.birth_date || !nextProfile.birth_place) { setState('profile-missing'); return; }
       if (nextProfile.birth_time_unknown || !nextProfile.birth_time) { setState('time-missing'); return; }
-      setResult(await getDailyTransits(nextProfile));
+      const nextResult =
+        await getDailyTransits(nextProfile);
+
+      setResult(nextResult);
       setState('ready');
+
+      if (session?.access_token) {
+        void completeDirectSafirTask(
+          session.access_token,
+          'daily_transit_read',
+        ).catch(() => undefined);
+      }
     } catch {
       setState('error');
     }

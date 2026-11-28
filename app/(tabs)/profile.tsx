@@ -670,13 +670,17 @@ export default function ProfileScreen() {
             },
           ]}>
           <MenuRow
+            icon="checkmark-circle-outline"
+            label={isTr ? 'Safir G\u00f6revleri' : 'Safir Tasks'}
+            onPress={() => router.push('/tasks' as Href)}
+          />
+
+          <Divider />
+
+          <MenuRow
             icon="star-outline"
             label={isTr ? 'Yıldız Geçmişi' : 'Star History'}
-            onPress={() =>
-              showPending(
-                isTr ? 'Yıldız Geçmişi' : 'Star History',
-              )
-            }
+            onPress={() => router.push('/star-history' as Href)}
           />
 
           <Divider />

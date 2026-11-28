@@ -25,6 +25,7 @@ import {
   resolveCurrentBirthProfile,
   type CurrentBirthInput,
 } from '@/features/astrology/birthInputStorage';
+import { completeDirectSafirTask } from '@/features/tasks/api';
 import { usePalette } from '@/localization';
 
 const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
@@ -180,6 +181,13 @@ export default function AstroCalendarScreen() {
 
       setResult(response);
       setState('ready');
+
+      if (session?.access_token) {
+        void completeDirectSafirTask(
+          session.access_token,
+          'astro_calendar_check',
+        ).catch(() => undefined);
+      }
     } catch {
       if (requestId !== requestIdRef.current) return;
 
