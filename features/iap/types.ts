@@ -1,7 +1,7 @@
 import type { PremiumProductId } from '@/constants/products';
 
 export type StoreProduct = { productId: PremiumProductId; appStoreProductId: string; displayPrice: string };
-export type StorePurchase = { id: string; productId: string; purchaseToken?: string | null };
+export type StorePurchase = { transactionId: string; productId: string; purchaseToken?: string | null };
 export type PurchaseResult = { ok: true } | { ok: false; message: string };
 export type IAPContextValue = {
   available: boolean;

@@ -7,6 +7,11 @@ export type PurchaseHistoryItem = {
   status: PurchaseStatus;
   purchasedAt: string;
   updatedAt: string;
+  transactionId?: string | null;
+  originalTransactionId?: string | null;
+  appStoreProductId?: string | null;
+  expiresAt?: string | null;
+  revokedAt?: string | null;
 };
 
 export async function getPurchaseHistory(

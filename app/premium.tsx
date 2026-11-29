@@ -100,7 +100,15 @@ export default function PremiumScreen() {
       ) : null}
 
       <View style={styles.products}>
-        {PREMIUM_PRODUCT_ORDER.map((productId) => {
+        {PREMIUM_PRODUCT_ORDER
+          .filter(
+            (productId) =>
+              Boolean(
+                PREMIUM_PRODUCTS[productId]
+                  .appStoreProductId,
+              ),
+          )
+          .map((productId) => {
           const product = PREMIUM_PRODUCTS[productId];
           return (
             <ProductCard

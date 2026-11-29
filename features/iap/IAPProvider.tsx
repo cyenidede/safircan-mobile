@@ -17,10 +17,10 @@ type Subscription = { remove: () => void };
 type ExpoIapModule = {
   initConnection: () => Promise<boolean>;
   endConnection: () => Promise<void>;
-  fetchProducts: (options: { skus: string[]; type: 'in-app' }) => Promise<{ id: string; displayPrice: string }[] | null>;
+  fetchProducts: (options: { skus: string[]; type: 'in-app' | 'subs' }) => Promise<{ id: string; displayPrice: string }[] | null>;
   purchaseUpdatedListener: (listener: (purchase: StorePurchase) => void) => Subscription;
   purchaseErrorListener: (listener: () => void) => Subscription;
-  requestPurchase: (options: { request: { apple: { sku: string; appAccountToken: string } }; type: 'in-app' }) => Promise<unknown>;
+  requestPurchase: (options: { request: { apple: { sku: string; appAccountToken: string } }; type: 'in-app' | 'subs' }) => Promise<unknown>;
   finishTransaction: (options: { purchase: StorePurchase; isConsumable: false }) => Promise<void>;
   restorePurchases: () => Promise<void>;
   getAvailablePurchases: () => Promise<StorePurchase[]>;
@@ -38,6 +38,7 @@ export function IAPProvider({ children }: PropsWithChildren) {
   const purchaseSubscriptionRef = useRef<Subscription | null>(null);
   const errorSubscriptionRef = useRef<Subscription | null>(null);
   const processPurchaseRef = useRef<(purchase: StorePurchase) => Promise<void>>(async () => undefined);
+  const processingPurchasesRef = useRef<Map<string, Promise<void>>>(new Map());
   const activeRef = useRef(true);
   const [available, setAvailable] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -46,12 +47,72 @@ export function IAPProvider({ children }: PropsWithChildren) {
   const [products, setProducts] = useState<Partial<Record<PremiumProductId, StoreProduct>>>({});
 
   processPurchaseRef.current = async (purchase) => {
-    if (!session?.access_token || !moduleRef.current) throw new Error('auth_required');
-    await verifyPurchaseOnBackend(session.access_token, purchase);
-    await moduleRef.current.finishTransaction({ purchase, isConsumable: false });
-    await refreshEntitlements();
-    const product = productFromAppStoreId(purchase.productId);
-    if (product) setPurchasing((current) => current === product.id ? null : current);
+    const accessToken = session?.access_token;
+    const iap = moduleRef.current;
+
+    if (!accessToken || !iap) {
+      throw new Error('auth_required');
+    }
+
+    if (!purchase.transactionId) {
+      throw new Error('invalid_purchase');
+    }
+
+    const existing =
+      processingPurchasesRef.current.get(
+        purchase.transactionId,
+      );
+
+    if (existing) {
+      await existing;
+      return;
+    }
+
+    const task = (async () => {
+      await verifyPurchaseOnBackend(
+        accessToken,
+        purchase,
+      );
+
+      await iap.finishTransaction({
+        purchase,
+        isConsumable: false,
+      });
+
+      await refreshEntitlements();
+
+      const product =
+        productFromAppStoreId(
+          purchase.productId,
+        );
+
+      if (product) {
+        setPurchasing((current) =>
+          current === product.id
+            ? null
+            : current,
+        );
+      }
+    })();
+
+    processingPurchasesRef.current.set(
+      purchase.transactionId,
+      task,
+    );
+
+    try {
+      await task;
+    } finally {
+      if (
+        processingPurchasesRef.current.get(
+          purchase.transactionId,
+        ) === task
+      ) {
+        processingPurchasesRef.current.delete(
+          purchase.transactionId,
+        );
+      }
+    }
   };
 
   const loadStore = async (): Promise<ExpoIapModule> => {
@@ -73,9 +134,37 @@ export function IAPProvider({ children }: PropsWithChildren) {
       });
       errorSubscriptionRef.current = iap.purchaseErrorListener(() => setPurchasing(null));
 
-      const fetched = await iap.fetchProducts({ skus: [...APP_STORE_PRODUCT_IDS], type: 'in-app' });
+      const inAppProductIds = APP_STORE_PRODUCT_IDS.filter(
+        (storeId) =>
+          productFromAppStoreId(storeId)?.productType !== 'subscription',
+      );
+
+      const subscriptionProductIds = APP_STORE_PRODUCT_IDS.filter(
+        (storeId) =>
+          productFromAppStoreId(storeId)?.productType === 'subscription',
+      );
+
+      const inAppProducts = inAppProductIds.length
+        ? await iap.fetchProducts({
+            skus: [...inAppProductIds],
+            type: 'in-app',
+          })
+        : [];
+
+      const subscriptionProducts = subscriptionProductIds.length
+        ? await iap.fetchProducts({
+            skus: [...subscriptionProductIds],
+            type: 'subs',
+          })
+        : [];
+
+      const fetched = [
+        ...(inAppProducts ?? []),
+        ...(subscriptionProducts ?? []),
+      ];
+
       const next: Partial<Record<PremiumProductId, StoreProduct>> = {};
-      (fetched ?? []).forEach((storeProduct) => {
+      fetched.forEach((storeProduct) => {
         const product = productFromAppStoreId(storeProduct.id);
         if (product) {
           next[product.id] = {
@@ -97,13 +186,28 @@ export function IAPProvider({ children }: PropsWithChildren) {
     return modulePromiseRef.current;
   };
 
-  useEffect(() => () => {
-    activeRef.current = false;
-    purchaseSubscriptionRef.current?.remove();
-    errorSubscriptionRef.current?.remove();
-    const iap = moduleRef.current;
-    moduleRef.current = null;
-    if (iap) void iap.endConnection();
+  useEffect(() => {
+    activeRef.current = true;
+
+    return () => {
+      activeRef.current = false;
+
+      purchaseSubscriptionRef.current?.remove();
+      purchaseSubscriptionRef.current = null;
+
+      errorSubscriptionRef.current?.remove();
+      errorSubscriptionRef.current = null;
+
+      processingPurchasesRef.current.clear();
+
+      const iap = moduleRef.current;
+      moduleRef.current = null;
+      modulePromiseRef.current = null;
+
+      if (iap) {
+        void iap.endConnection();
+      }
+    };
   }, []);
 
   const purchase = async (productId: PremiumProductId): Promise<PurchaseResult> => {
@@ -116,8 +220,16 @@ export function IAPProvider({ children }: PropsWithChildren) {
     try {
       const iap = await loadStore();
       await iap.requestPurchase({
-        request: { apple: { sku: product.appStoreProductId, appAccountToken: session.user.id } },
-        type: 'in-app',
+        request: {
+          apple: {
+            sku: product.appStoreProductId,
+            appAccountToken: session.user.id,
+          },
+        },
+        type:
+          product.productType === 'subscription'
+            ? 'subs'
+            : 'in-app',
       });
       return { ok: true };
     } catch {

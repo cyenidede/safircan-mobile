@@ -7,6 +7,7 @@ import { PREMIUM_PRODUCTS } from '@/constants/products';
 import { colors } from '@/constants/theme';
 import { compatibility } from '@/features/astrology/compatibility';
 import { localizeZodiacSign, localizeZodiacSignForLocale, ZODIAC_SIGNS } from '@/features/astrology/zodiac';
+import { useIAP } from '@/features/iap';
 import { useLocale, usePalette } from '@/localization';
 
 export default function ZodiacCompatibilityScreen() {
@@ -16,6 +17,8 @@ export default function ZodiacCompatibilityScreen() {
   const [showErrors, setShowErrors] = useState(false);
   const [result, setResult] = useState<ReturnType<typeof compatibility> | null>(null);
   const product = PREMIUM_PRODUCTS.synastry;
+  const { displayPrice } = useIAP();
+  const synastryPrice = displayPrice('synastry');
 
   const calculate = () => {
     if (!first || !second) { setShowErrors(true); return; }
@@ -40,12 +43,14 @@ export default function ZodiacCompatibilityScreen() {
         <Text style={[styles.disclaimer,{color:palette.muted}]}>{m.disclaimer}</Text>
         <Pressable accessibilityRole="button" onPress={() => setResult(null)} style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}><Text style={styles.secondaryButtonText}>{m.recalculate}</Text></Pressable>
       </View>
-      <View style={[styles.premiumCard,{backgroundColor:palette.surface,borderColor:palette.gold}]}>
-        <Text style={[styles.premiumTitle,{color:palette.navy}]}>{m.premiumPrompt}</Text>
-        <View style={styles.productRow}><Text style={[styles.productName,{color:palette.navy}]}>{locale === 'en' ? 'Professional Synastry' : product.title}</Text><Text style={styles.price}>{product.prototypePrice}</Text></View>
-        <Text style={styles.premiumBadge}>PREMIUM</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/synastry')} style={({ pressed }) => [styles.premiumButton, pressed && styles.pressed]}><Text style={styles.premiumButtonText}>{m.premiumCta}</Text></Pressable>
-      </View>
+      {product.appStoreProductId ? (
+        <View style={[styles.premiumCard,{backgroundColor:palette.surface,borderColor:palette.gold}]}>
+          <Text style={[styles.premiumTitle,{color:palette.navy}]}>{m.premiumPrompt}</Text>
+          <View style={styles.productRow}><Text style={[styles.productName,{color:palette.navy}]}>{locale === 'en' ? 'Professional Synastry' : product.title}</Text>{synastryPrice ? <Text style={styles.price}>{synastryPrice}</Text> : null}</View>
+          <Text style={styles.premiumBadge}>PREMIUM</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/synastry')} style={({ pressed }) => [styles.premiumButton, pressed && styles.pressed]}><Text style={styles.premiumButtonText}>{m.premiumCta}</Text></Pressable>
+        </View>
+      ) : null}
     </>}
   </Screen>;
 }

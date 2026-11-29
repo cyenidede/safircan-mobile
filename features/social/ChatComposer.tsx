@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { colors } from '@/constants/theme';
 import { PREMIUM_PRODUCTS } from '@/constants/products';
+import { useIAP } from '@/features/iap';
 import { useLocale, usePalette } from '@/localization';
 import type { SocialUsage } from './api';
 
@@ -10,10 +11,13 @@ export function ChatComposer({ usage, sending, immediate = false, onSend }: { us
   const { messages } = useLocale();
   const palette = usePalette();
   const m = messages.chat;
+  const { displayPrice } = useIAP();
+  const messagingSubscriptionPrice =
+    displayPrice('messaging_subscription');
   const [body, setBody] = useState('');
   const bodyRef = useRef('');
   const pressLocked = useRef(false);
-  if (usage && !usage.allowed) return <View style={[styles.paywall,{backgroundColor:palette.surface,borderTopColor:palette.border}]}><Text style={[styles.paywallTitle,{color:palette.navy}]}>{m.limitTitle}</Text><Text style={[styles.copy,{color:palette.muted}]}>{m.limitCopy}</Text><Text style={styles.price}>{PREMIUM_PRODUCTS.messaging_subscription.prototypePrice}</Text><Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/premium', params: { product: 'messaging_subscription' } } as Href)} style={styles.upgrade}><Text style={styles.upgradeText}>{m.upgrade}</Text></Pressable></View>;
+  if (usage && !usage.allowed) return <View style={[styles.paywall,{backgroundColor:palette.surface,borderTopColor:palette.border}]}><Text style={[styles.paywallTitle,{color:palette.navy}]}>{m.limitTitle}</Text><Text style={[styles.copy,{color:palette.muted}]}>{m.limitCopy}</Text>{PREMIUM_PRODUCTS.messaging_subscription.appStoreProductId ? <>{messagingSubscriptionPrice ? <Text style={styles.price}>{messagingSubscriptionPrice}</Text> : null}<Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/premium', params: { product: 'messaging_subscription' } } as Href)} style={styles.upgrade}><Text style={styles.upgradeText}>{m.upgrade}</Text></Pressable></> : null}</View>;
   const handlePress = () => {
     const trimmed = bodyRef.current.trim();
     if (!trimmed || sending || pressLocked.current) return;

@@ -387,8 +387,8 @@ export default function PremiumMembershipScreen() {
           { color: palette.muted },
         ]}>
         {isTr
-          ? 'Not: Bu ekranda yalnızca hesabında şu anda aktif görünen haklar gösterilir. Yenileme ve bitiş tarihi bilgileri mevcut sistem tarafından henüz sağlanmıyor.'
-          : 'Note: This screen shows only entitlements currently active on your account. Renewal and expiration dates are not yet provided by the current system.'}
+          ? 'Not: Bu ekranda yalnızca hesabında şu anda aktif görünen haklar gösterilir. App Store satın alma ve dönem ayrıntılarını Satın Alma Geçmişi ekranından görebilirsin.'
+          : 'Note: This screen shows only entitlements currently active on your account. App Store purchase and billing-period details are available in Purchase History.'}
       </Text>
     </Screen>
   );

@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Safir Can",
-    "slug": "safircan-mobile",
+    "slug": "safircan",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -14,6 +14,7 @@
     },
     "android": {
       "package": "com.safircan.app",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -39,11 +40,21 @@
       "@react-native-community/datetimepicker",
       "expo-font",
       "expo-notifications",
-      "expo-iap"
+      "expo-iap",
+      "expo-image",
+      "expo-localization",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "c5f26965-de94-4795-89d6-afa419981796"
+      }
+    },
+    "owner": "safircan"
   }
 }

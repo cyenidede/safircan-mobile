@@ -17,6 +17,7 @@ export type PremiumProduct = {
 export const PREMIUM_PRODUCTS: Record<PremiumProductId, PremiumProduct> = {
   annual_forecast: {
     id: 'annual_forecast',
+    productType: 'non-consumable',
     appStoreProductId: 'com.safircan.app.annual_forecast',
     title: '12 Aylık Yıllık Öngörün',
     prototypePrice: '349 TL',
@@ -33,6 +34,7 @@ export const PREMIUM_PRODUCTS: Record<PremiumProductId, PremiumProduct> = {
   },
   full_chart: {
     id: 'full_chart',
+    productType: 'non-consumable',
     appStoreProductId: 'com.safircan.app.full_chart',
     title: 'Tüm Haritamı Aç',
     prototypePrice: '699 TL',
@@ -59,6 +61,7 @@ export const PREMIUM_PRODUCTS: Record<PremiumProductId, PremiumProduct> = {
   },
   birth_time_rectification: {
     id: 'birth_time_rectification',
+    productType: 'non-consumable',
     appStoreProductId: 'com.safircan.app.birth_time_rectification',
     title: 'Doğum Saati Hesaplama',
     prototypePrice: '499 TL',
@@ -68,6 +71,8 @@ export const PREMIUM_PRODUCTS: Record<PremiumProductId, PremiumProduct> = {
   },
   synastry: {
     id: 'synastry',
+    // App Store Product ID, App Store Connect erişimi açılınca eklenecek.
+    productType: 'non-consumable',
     title: 'Profesyonel Sinastri',
     prototypePrice: '599 TL',
     description: 'İki doğum haritasının ilişki dinamiklerini ayrıntılı olarak incele.',
@@ -76,7 +81,7 @@ export const PREMIUM_PRODUCTS: Record<PremiumProductId, PremiumProduct> = {
   },
   messaging_subscription: {
     id: 'messaging_subscription',
-    // TODO(Store): Resmî App Store / Google Play abonelik kimliği mağaza kurulumu sırasında eklenecek.
+    // App Store Product ID, App Store Connect erişimi açılınca eklenecek.
     title: 'Mesajlaşma Üyeliği',
     prototypePrice: '250 TL / ay',
     description: 'Ruh Eşi ve Burç Grupları alanlarında sınırsız mesajlaş.',

@@ -65,6 +65,29 @@ function formatDate(value: string, isTr: boolean) {
   ).format(date);
 }
 
+function lifecycleDateLabel(
+  item: PurchaseHistoryItem,
+  isTr: boolean,
+) {
+  if (item.status === 'revoked' && item.revokedAt) {
+    return isTr
+      ? `İptal: ${formatDate(item.revokedAt, isTr)}`
+      : `Revoked: ${formatDate(item.revokedAt, isTr)}`;
+  }
+
+  if (item.expiresAt) {
+    return item.status === 'active'
+      ? isTr
+        ? `Mevcut dönem sonu: ${formatDate(item.expiresAt, isTr)}`
+        : `Current period ends: ${formatDate(item.expiresAt, isTr)}`
+      : isTr
+        ? `Bitiş: ${formatDate(item.expiresAt, isTr)}`
+        : `Ended: ${formatDate(item.expiresAt, isTr)}`;
+  }
+
+  return null;
+}
+
 export default function PurchaseHistoryScreen() {
   const { locale } = useLocale();
   const palette = usePalette();
@@ -253,6 +276,16 @@ export default function PurchaseHistoryScreen() {
                   ]}>
                   {formatDate(item.purchasedAt, isTr)}
                 </Text>
+
+                {lifecycleDateLabel(item, isTr) ? (
+                  <Text
+                    style={[
+                      styles.lifecycleDate,
+                      { color: palette.muted },
+                    ]}>
+                    {lifecycleDateLabel(item, isTr)}
+                  </Text>
+                ) : null}
               </View>
 
               <View
@@ -334,6 +367,11 @@ const styles = StyleSheet.create({
 
   date: {
     fontSize: 12,
+  },
+
+  lifecycleDate: {
+    fontSize: 11,
+    lineHeight: 16,
   },
 
   statusBadge: {

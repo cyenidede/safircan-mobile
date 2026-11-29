@@ -6,6 +6,7 @@ import { Platform, Pressable, StyleSheet, Switch, Text, TextInput, View } from '
 import { Screen } from '@/components/Screen';
 import { colors, layout } from '@/constants/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useEntitlements } from '@/features/premium';
 import { useLocale, usePalette } from '@/localization';
 import { createSynastryReport, type SynastryPersonRequest } from './api';
 import { formatSynastryIndicatorSummary } from './indicatorSummaryPresentation';
@@ -25,6 +26,10 @@ function getDevelopmentPreviewAnswers(type: SynastryRelationshipType): readonly 
 export function SynastryExperience() {
   const { locale, messages } = useLocale(); const palette=usePalette(); const m=messages.synastry;
   const { session } = useAuth();
+  const {
+    hasEntitlement,
+    loading: entitlementLoading,
+  } = useEntitlements();
   const [relationshipType, setRelationshipType] = useState<SynastryRelationshipType | null>(null);
   const [self, setSelf] = useState<PersonDraft>(emptyPerson);
   const [other, setOther] = useState<PersonDraft>(emptyPerson);
@@ -34,6 +39,54 @@ export function SynastryExperience() {
   const [results, setResults] = useState<readonly SynastryQuestionAnswer[] | null>(null);
   const [previewMessage, setPreviewMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  if (entitlementLoading) {
+    return (
+      <Screen>
+        <View style={styles.hero}>
+          <Text
+            style={[
+              styles.heroDescription,
+              { color: palette.muted },
+            ]}>
+            {locale === 'tr'
+              ? 'Sinastri erişimin kontrol ediliyor...'
+              : 'Checking your synastry access...'}
+          </Text>
+        </View>
+      </Screen>
+    );
+  }
+
+  if (!hasEntitlement('synastry')) {
+    return (
+      <Screen>
+        <View style={styles.hero}>
+          <Text style={styles.eyebrow}>
+            PREMIUM
+          </Text>
+
+          <Text
+            style={[
+              styles.heroTitle,
+              { color: palette.navy },
+            ]}>
+            {m.title}
+          </Text>
+
+          <Text
+            style={[
+              styles.heroDescription,
+              { color: palette.muted },
+            ]}>
+            {!session
+              ? m.signIn
+              : m.entitlement}
+          </Text>
+        </View>
+      </Screen>
+    );
+  }
 
   const otherLabel = relationshipType === 'married' ? m.spouse : m.partner;
   const currentPickerValue = picker
