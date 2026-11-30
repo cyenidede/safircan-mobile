@@ -17,6 +17,7 @@ export default function DiscoverScreen() {
     { id: 'synastry', title: m.synastry, meta: `${m.premium} · ${PREMIUM_PRODUCTS.synastry.prototypePrice}`, route: '/synastry' as Href },
     { id: 'transits', title: m.transits, route: '/daily-transits' as Href },
     { id: 'moon-calendar', title: m.moonCalendar, route: '/moon-calendar' as Href },
+    { id: 'professional-astrology', title: messages.professionalAstrology.title, meta: `${m.premium} · PRO`, route: '/professional-astrology' as Href },
   ] as const;
   return <Screen>
     <SectionHeader eyebrow={m.eyebrow} title={m.title} description={m.description} />

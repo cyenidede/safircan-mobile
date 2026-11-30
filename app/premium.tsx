@@ -73,7 +73,7 @@ export default function PremiumScreen() {
     ? m.included.replace('{feature}',selectedFeature)
     : null;
   const localizedProduct=(product:PremiumProduct):PremiumProduct=>{
-    const prefix=product.id==='annual_forecast'?'annual':product.id==='full_chart'?'full':product.id==='synastry'?'synastry':product.id==='messaging_subscription'?'messaging':'rectification';
+    const prefix=product.id==='safircan_premium'?'safircanPremium':product.id==='annual_forecast'?'annual':product.id==='full_chart'?'full':product.id==='synastry'?'synastry':product.id==='messaging_subscription'?'messaging':'rectification';
     const title=m[`${prefix}Title` as keyof typeof m] as string; const description=m[`${prefix}Description` as keyof typeof m] as string; const ctaLabel=m[`${prefix}Cta` as keyof typeof m] as string;
     const featuresKey=`${prefix}Features` as keyof typeof m; const features=featuresKey in m?(m[featuresKey] as string).split('|'):product.features;
     const badge=prefix==='full'?m.fullBadge:product.badge;

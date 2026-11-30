@@ -34,6 +34,13 @@ function AppShell() {
     <Stack.Screen name="venus-sign" options={{ title: messages.routes.venus, ...authHeader }} />
     <Stack.Screen name="zodiac-compatibility" options={{ title: messages.routes.compatibility, ...authHeader }} />
     <Stack.Screen name="daily-transits" options={{ title: messages.routes.transits, ...authHeader }} />
+    <Stack.Screen name="professional-astrology" options={{ title: messages.routes.professionalAstrology, ...authHeader }} />
+    <Stack.Screen name="professional-transits" options={{ title: messages.routes.professionalTransits, ...authHeader }} />
+    <Stack.Screen name="professional-retro" options={{ title: messages.routes.professionalRetro, ...authHeader }} />
+    <Stack.Screen name="professional-eclipses" options={{ title: messages.routes.professionalEclipses, ...authHeader }} />
+    <Stack.Screen name="professional-void-moon" options={{ title: messages.routes.professionalVoidMoon, ...authHeader }} />
+    <Stack.Screen name="professional-planetary-hours" options={{ title: messages.routes.professionalPlanetaryHours, ...authHeader }} />
+    <Stack.Screen name="professional-calendar" options={{ title: messages.routes.professionalCalendar, ...authHeader }} />
     <Stack.Screen name="astro-calendar" options={{ headerShown: false }} />
     <Stack.Screen name="moon-calendar" options={{ title: messages.routes.moonCalendar, ...authHeader }} />
     <Stack.Screen name="ask" options={{ headerShown: false }} />
