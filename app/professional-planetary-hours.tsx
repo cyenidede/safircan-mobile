@@ -169,8 +169,8 @@ export default function ProfessionalPlanetaryHoursScreen() {
 
         <Text style={[styles.helpText, { color: palette.muted }]}>
           {locale === 'tr'
-            ? 'Zaman dilimi IANA biçiminde olmalıdır. Örnek: Europe/Istanbul.'
-            : 'Use an IANA time zone, for example Europe/Istanbul.'}
+            ? 'Zaman dilimi IANA biçiminde olmalıdır. Örnek: Europe/Istanbul. Enlem, boylam ve zaman dilimi aynı konuma ait olmalıdır.'
+            : 'Use an IANA time zone, for example Europe/Istanbul. Latitude, longitude and time zone must refer to the same location.'}
         </Text>
 
         <Pressable
