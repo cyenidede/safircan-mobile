@@ -86,7 +86,7 @@ export const PREMIUM_PRODUCTS: Record<PremiumProductId, PremiumProduct> = {
     title: 'SafirCan Premium',
     prototypePrice: 'Premium',
     description: 'Profesyonel astrologlar için gelişmiş gökyüzü araçlarına erişim sağlar.',
-    ctaLabel: 'SAFİRCAN PREMIUM''A GEÇ',
+    ctaLabel: 'SAFİRCAN PREMIUM\'A GEÇ',
     features: [
       'Gezegen Saatleri',
       'Güncel Transit Gökyüzü',

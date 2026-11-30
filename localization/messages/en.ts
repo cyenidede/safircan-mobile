@@ -39,7 +39,7 @@ export default {
     eclipses:'Eclipses',
     eclipsesCopy:'View solar and lunar eclipses with date, type and zodiac degree.',
     voidMoon:'Void of Course Moon',
-    voidMoonCopy:'Track void periods after the Moon''s final major aspect before ingress.',
+    voidMoonCopy:'Track void periods after the Moon\'s final major aspect before ingress.',
     planetaryHours:'Planetary Hours',
     planetaryHoursCopy:'Calculate day and night planetary hours for a date and location.',
     calendar:'Astrology Calendar',
