@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Location from 'expo-location';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -48,8 +49,43 @@ export default function ProfessionalPlanetaryHoursScreen() {
   const [timeZone, setTimeZone] = useState(deviceTimeZone());
   const [result, setResult] = useState<ProfessionalPlanetaryHours | null>(null);
   const [loading, setLoading] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
 
+  const useCurrentLocation = async () => {
+    setError('');
+    setLocating(true);
+
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+
+      if (permission.status !== 'granted') {
+        setError(
+          locale === 'tr'
+            ? 'Konum izni verilmedi. Enlem ve boylamı elle girebilir veya konum izni verebilirsin.'
+            : 'Location permission was not granted. Enter latitude and longitude manually or allow location access.',
+        );
+        return;
+      }
+
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      setLatitudeText(position.coords.latitude.toFixed(6));
+      setLongitudeText(position.coords.longitude.toFixed(6));
+      setTimeZone(deviceTimeZone());
+      setResult(null);
+    } catch {
+      setError(
+        locale === 'tr'
+          ? 'Konum alınamadı. Konum servisinin açık olduğundan emin olup tekrar dene.'
+          : 'Location could not be determined. Make sure location services are enabled and try again.',
+      );
+    } finally {
+      setLocating(false);
+    }
+  };
   const load = async () => {
     if (!session?.access_token) {
       setError(m.error);
@@ -158,6 +194,42 @@ export default function ProfessionalPlanetaryHoursScreen() {
           </View>
         </View>
 
+        <Pressable
+          accessibilityRole="button"
+          disabled={loading || locating}
+          onPress={() => void useCurrentLocation()}
+          style={({ pressed }) => [
+            styles.secondaryButton,
+            { borderColor: palette.sapphire },
+            pressed && styles.pressed,
+            (loading || locating) && styles.disabled,
+          ]}
+        >
+          {locating ? (
+            <ActivityIndicator color={palette.sapphire} size="small" />
+          ) : (
+            <Ionicons
+              color={palette.sapphire}
+              name="location-outline"
+              size={19}
+            />
+          )}
+
+          <Text
+            style={[
+              styles.secondaryButtonText,
+              { color: palette.sapphire },
+            ]}
+          >
+            {locating
+              ? locale === 'tr'
+                ? 'Konum alınıyor...'
+                : 'Getting location...'
+              : locale === 'tr'
+                ? 'Konumumu Kullan'
+                : 'Use My Location'}
+          </Text>
+        </Pressable>
         <Field
           label={locale === 'tr' ? 'Zaman Dilimi' : 'Time Zone'}
           value={timeZone}
@@ -370,6 +442,19 @@ const styles = StyleSheet.create({
   helpText: {
     fontSize: 12,
     lineHeight: 18,
+  },
+  secondaryButton: {
+    alignItems: 'center',
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'center',
+    minHeight: 46,
+  },
+  secondaryButtonText: {
+    fontSize: 14,
+    fontWeight: '900',
   },
   primaryButton: {
     alignItems: 'center',
