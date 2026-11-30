@@ -65,10 +65,9 @@ export default function ProfessionalEclipsesScreen() {
           ),
         );
       } catch (cause) {
-        if (
-          cause instanceof ApiRequestError &&
-          (cause.kind === 'forbidden' || cause.kind === 'unauthorized')
-        ) {
+        if (cause instanceof ApiRequestError && cause.kind === 'unauthorized') {
+          setError(m.signInRequired);
+        } else if (cause instanceof ApiRequestError && cause.kind === 'forbidden') {
           setError(m.premiumError);
         } else {
           setError(m.error);
@@ -77,7 +76,7 @@ export default function ProfessionalEclipsesScreen() {
         setLoading(false);
       }
     },
-    [locale, m.error, m.premiumError, session?.access_token, yearText],
+    [locale, m.error, m.premiumError, m.signInRequired, session?.access_token, yearText],
   );
 
   useEffect(() => {

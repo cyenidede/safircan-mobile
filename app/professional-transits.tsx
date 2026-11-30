@@ -36,10 +36,9 @@ export default function ProfessionalTransitsScreen() {
     try {
       setSky(await getProfessionalTransitSky(session.access_token));
     } catch (cause) {
-      if (
-        cause instanceof ApiRequestError &&
-        (cause.kind === 'forbidden' || cause.kind === 'unauthorized')
-      ) {
+      if (cause instanceof ApiRequestError && cause.kind === 'unauthorized') {
+        setError(m.signInRequired);
+      } else if (cause instanceof ApiRequestError && cause.kind === 'forbidden') {
         setError(m.premiumError);
       } else {
         setError(m.error);
@@ -47,7 +46,7 @@ export default function ProfessionalTransitsScreen() {
     } finally {
       setLoading(false);
     }
-  }, [m.error, m.premiumError, session?.access_token]);
+  }, [m.error, m.premiumError, m.signInRequired, session?.access_token]);
 
   useEffect(() => {
     void load();
