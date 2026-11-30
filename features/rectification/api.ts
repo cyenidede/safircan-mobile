@@ -1,5 +1,6 @@
+import { publicConfig } from '@/lib/env';
 import type { ApproximateDateValue, RectificationDraft, RectificationEvent } from './types';
-const ENDPOINT = 'https://safircan.com/api/rectification';
+const ENDPOINT = `${publicConfig.apiBaseUrl}/api/rectification`;
 export type RectificationApiError = 'auth' | 'validation' | 'network' | 'entitlement' | 'insufficient' | 'profile_incomplete';
 export class RectificationRequestError extends Error { constructor(kind: RectificationApiError, public readonly fields: Record<string, string> = {}, public readonly missingFields: string[] = []) { super(kind); } }
 type ApiEvent = { category: string; event_type: string; event_date: string | null; event_year: number | null; event_month: number | null; is_approximate: boolean; end_date: string | null; description: string | null };
