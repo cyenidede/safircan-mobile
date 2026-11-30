@@ -15,6 +15,7 @@ import { colors } from '@/constants/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
   getProfessionalAstrologyCalendar,
+  currentProfessionalAstrologyYear,
   type ProfessionalAstrologyCalendar,
   type ProfessionalAstrologyCalendarEvent,
 } from '@/features/professional-astrology/api';
@@ -34,7 +35,7 @@ export default function ProfessionalCalendarScreen() {
   const { session } = useAuth();
   const m = messages.professionalAstrology;
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = currentProfessionalAstrologyYear();
   const [yearText, setYearText] = useState(String(currentYear));
   const [calendar, setCalendar] =
     useState<ProfessionalAstrologyCalendar | null>(null);

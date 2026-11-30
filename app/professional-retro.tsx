@@ -15,6 +15,7 @@ import { colors } from '@/constants/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
   getProfessionalRetrogradeCalendar,
+  currentProfessionalAstrologyYear,
   type ProfessionalRetrogradeCalendar,
 } from '@/features/professional-astrology/api';
 import { ApiRequestError } from '@/lib/api';
@@ -26,7 +27,7 @@ export default function ProfessionalRetroScreen() {
   const { session } = useAuth();
   const m = messages.professionalAstrology;
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = currentProfessionalAstrologyYear();
   const [yearText, setYearText] = useState(String(currentYear));
   const [calendar, setCalendar] =
     useState<ProfessionalRetrogradeCalendar | null>(null);

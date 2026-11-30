@@ -1,5 +1,14 @@
 import { requestJson } from '@/lib/api';
 
+export function currentProfessionalAstrologyYear(now = new Date()) {
+  return Number(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Europe/Istanbul',
+      year: 'numeric',
+    }).format(now),
+  );
+}
+
 export type ProfessionalPlanetPosition = {
   key: string;
   name: string;
