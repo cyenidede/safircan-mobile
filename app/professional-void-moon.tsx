@@ -88,7 +88,7 @@ export default function ProfessionalVoidMoonScreen() {
     new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-US', {
       dateStyle: 'medium',
       timeStyle: 'short',
-      timeZone: 'Europe/Istanbul',
+      timeZone: calendar?.timezone || 'Europe/Istanbul',
     }).format(new Date(value));
 
   const formatDuration = (minutes: number) => {

@@ -57,7 +57,7 @@ export default function ProfessionalTransitsScreen() {
     new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-US', {
       dateStyle: 'medium',
       timeStyle: 'short',
-      timeZone: 'Europe/Istanbul',
+      timeZone: sky?.timezone || 'Europe/Istanbul',
     }).format(new Date(value));
 
   return (
