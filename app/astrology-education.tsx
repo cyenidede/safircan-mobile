@@ -342,7 +342,9 @@ export default function AstrologyEducationScreen() {
                           ? '/astrology-level-three'
                           : level.id === 4
                             ? '/astrology-level-four'
-                            : `/astrology-lesson?level=${level.id}`
+                            : level.id === 5
+                              ? '/astrology-level-five'
+                              : `/astrology-lesson?level=${level.id}`
                     ) as Href,
                   );
                 }}

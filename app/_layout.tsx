@@ -56,6 +56,10 @@ function AppShell() {
         name="astrology-level-four"
         options={{ title: 'Astroloji E\u011fitimi' }}
       />
+      <Stack.Screen
+        name="astrology-level-five"
+        options={{ title: 'Astroloji E\u011fitimi' }}
+      />
     <Stack.Screen name="moon-calendar" options={{ title: messages.routes.moonCalendar, ...authHeader }} />
     <Stack.Screen name="ask" options={{ headerShown: false }} />
     <Stack.Screen name="questions/index" options={{ title: messages.routes.questions, ...authHeader }} />
