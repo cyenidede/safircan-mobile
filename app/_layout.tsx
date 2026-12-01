@@ -42,6 +42,12 @@ function AppShell() {
     <Stack.Screen name="professional-planetary-hours" options={{ title: messages.routes.professionalPlanetaryHours, ...authHeader }} />
     <Stack.Screen name="professional-calendar" options={{ title: messages.routes.professionalCalendar, ...authHeader }} />
     <Stack.Screen name="astro-calendar" options={{ headerShown: false }} />
+    <Stack.Screen name="astrology-education" options={{ title: locale === 'tr' ? 'Temel Astroloji E\u011fitimi' : 'Basic Astrology Course', ...authHeader }} />
+    <Stack.Screen name="astrology-lesson" options={{ title: locale === 'tr' ? 'Astroloji E\u011fitimi' : 'Astrology Course', ...authHeader }} />
+      <Stack.Screen
+        name="astrology-level-two"
+        options={{ title: 'Astroloji E\u011fitimi' }}
+      />
     <Stack.Screen name="moon-calendar" options={{ title: messages.routes.moonCalendar, ...authHeader }} />
     <Stack.Screen name="ask" options={{ headerShown: false }} />
     <Stack.Screen name="questions/index" options={{ title: messages.routes.questions, ...authHeader }} />

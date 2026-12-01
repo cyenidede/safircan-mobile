@@ -8,8 +8,14 @@ import { PREMIUM_PRODUCTS } from '@/constants/products';
 import { useLocale, usePalette } from '@/localization';
 
 export default function DiscoverScreen() {
-  const { messages } = useLocale(); const palette = usePalette(); const m = messages.discover;
+  const { messages, locale } = useLocale(); const palette = usePalette(); const m = messages.discover;
   const topics = [
+    {
+      id: 'astrology-education',
+      title: locale === 'tr' ? 'Temel Astroloji E\u011fitimi' : 'Basic Astrology Course',
+      meta: locale === 'tr' ? '\u00dccretsiz \u00b7 6 seviye \u00b7 220 Y\u0131ld\u0131z' : 'Free \u00b7 6 levels \u00b7 220 Stars',
+      route: '/astrology-education' as Href,
+    },
     { id: 'ascendant', title: m.ascendant, route: '/rising-sign' as Href },
     { id: 'moon', title: m.moon, route: '/moon-sign' as Href },
     { id: 'venus', title: m.venus, route: '/venus-sign' as Href },
