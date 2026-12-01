@@ -43,6 +43,12 @@
       "expo-iap",
       "expo-image",
       "expo-localization",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Safir Can, gezegen saatlerini bulunduğun konuma göre hesaplamak için konumunu kullanır."
+        }
+      ],
       "expo-web-browser"
     ],
     "experiments": {

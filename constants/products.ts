@@ -1,4 +1,4 @@
-export type PremiumProductId = 'annual_forecast' | 'full_chart' | 'birth_time_rectification' | 'synastry' | 'messaging_subscription';
+export type PremiumProductId = 'annual_forecast' | 'full_chart' | 'birth_time_rectification' | 'synastry' | 'messaging_subscription' | 'safircan_premium';
 
 export type PremiumProduct = {
   id: PremiumProductId;
@@ -79,6 +79,23 @@ export const PREMIUM_PRODUCTS: Record<PremiumProductId, PremiumProduct> = {
     ctaLabel: 'PROFESYONEL SİNASTRİYİ AÇ',
     features: [],
   },
+  safircan_premium: {
+    id: 'safircan_premium',
+    // App Store Product ID, App Store Connect erişimi açılınca eklenecek.
+    productType: 'subscription',
+    title: 'SafirCan Premium',
+    prototypePrice: 'Premium',
+    description: 'Profesyonel astrologlar için gelişmiş gökyüzü araçlarına erişim sağlar.',
+    ctaLabel: 'SAFİRCAN PREMIUM\'A GEÇ',
+    features: [
+      'Gezegen Saatleri',
+      'Güncel Transit Gökyüzü',
+      'Retro Takvimi',
+      'Tutulmalar',
+      'Ay Boşlukta',
+      'Astrolojik Takvim',
+    ],
+  },
   messaging_subscription: {
     id: 'messaging_subscription',
     // App Store Product ID, App Store Connect erişimi açılınca eklenecek.
@@ -102,6 +119,7 @@ export function productFromAppStoreId(appStoreProductId: string) {
 }
 
 export const PREMIUM_PRODUCT_ORDER: readonly PremiumProductId[] = [
+  'safircan_premium',
   'annual_forecast',
   'full_chart',
   'synastry',
