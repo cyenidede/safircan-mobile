@@ -131,7 +131,7 @@ export default function AstrologyLevelSixScreen() {
         return;
       }
 
-      setRewardGranted(true);
+      setRewardGranted(result.levelReward?.idempotent === false);
       setFinished(true);
     } catch {
       setSubmitError(true);
@@ -191,7 +191,7 @@ export default function AstrologyLevelSixScreen() {
                   ? '6. seviyeyi tamamlad\u0131n. +20 Y\u0131ld\u0131z seviye \u00f6d\u00fcl\u00fc ve +100 Y\u0131ld\u0131z final bonusu kazand\u0131n. G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131 rozetini a\u00e7t\u0131n.'
                   : 'You completed Level 6, earned 20 Stars plus the 100-Star completion bonus, and unlocked the Sky Apprentice badge.'
                 : isTr
-                  ? 'T\u00fcm sorular\u0131 do\u011fru yan\u0131tlad\u0131n.'
+                  ? 'T\u00fcm sorular\u0131 do\u011fru yan\u0131tlad\u0131n. E\u011fitim daha \u00f6nce tamamland\u0131\u011f\u0131 i\u00e7in yeni seviye \u00f6d\u00fcl\u00fc veya final bonusu eklenmedi. G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131 rozetin profilinde kalmaya devam ediyor.'
                   : 'You answered every question correctly.'
               : isTr
                 ? 'E\u011fitimi tamamlamak i\u00e7in 10 sorunun 10\u2019unu da do\u011fru yan\u0131tlaman gerekiyor.'
@@ -484,7 +484,7 @@ export default function AstrologyLevelSixScreen() {
     <Screen bottomPadding={100}>
       <View style={styles.lessonHero}>
         <Text style={styles.eyebrow}>
-          {isTr ? 'SEV\u0130YE 3' : 'LEVEL 3'}
+          {isTr ? 'SEV\u0130YE 6' : 'LEVEL 3'}
         </Text>
 
         <Text
@@ -493,7 +493,7 @@ export default function AstrologyLevelSixScreen() {
             { color: palette.navy },
           ]}>
           {isTr
-            ? 'Gezegen D?ng?leri'
+            ? 'Gezegen D\u00f6ng\u00fcleri'
             : 'Planetary Cycles'}
         </Text>
 

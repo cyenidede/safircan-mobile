@@ -131,7 +131,7 @@ export default function AstrologyLevelFiveScreen() {
         return;
       }
 
-      setRewardGranted(true);
+      setRewardGranted(result.levelReward?.idempotent === false);
       setFinished(true);
     } catch {
       setSubmitError(true);
@@ -191,7 +191,7 @@ export default function AstrologyLevelFiveScreen() {
                   ? '5. seviye hesab\u0131na kaydedildi, +20 Y\u0131ld\u0131z kazand\u0131n ve 6. seviyenin kilidi a\u00e7\u0131ld\u0131.'
                   : 'Level 5 was saved, 20 Stars were awarded and Level 6 was unlocked.'
                 : isTr
-                  ? 'T\u00fcm sorular\u0131 do\u011fru yan\u0131tlad\u0131n.'
+                  ? 'T\u00fcm sorular\u0131 do\u011fru yan\u0131tlad\u0131n. Bu seviye daha \u00f6nce tamamland\u0131\u011f\u0131 i\u00e7in yeni Y\u0131ld\u0131z \u00f6d\u00fcl\u00fc eklenmedi.'
                   : 'You answered every question correctly.'
               : isTr
                 ? '6. seviyeye ge\u00e7ebilmek i\u00e7in 10 sorunun 10\u2019unu da do\u011fru yan\u0131tlaman gerekiyor.'
