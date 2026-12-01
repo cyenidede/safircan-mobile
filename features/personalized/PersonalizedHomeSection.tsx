@@ -11,6 +11,40 @@ import { usePersonalizedCurrent } from './usePersonalizedCurrent';
 
 type Messages = ReturnType<typeof useLocale>['messages']['personalized'];
 
+const TR_ASTROLOGY_TERMS: Array<[RegExp, string]> = [
+  [/\bMercury\b/g, 'Merkür'],
+  [/\bVenus\b/g, 'Venüs'],
+  [/\bJupiter\b/g, 'Jüpiter'],
+  [/\bSaturn\b/g, 'Satürn'],
+  [/\bUranus\b/g, 'Uranüs'],
+  [/\bNeptune\b/g, 'Neptün'],
+  [/\bPluto\b/g, 'Plüton'],
+  [/\bSun\b/g, 'Güneş'],
+  [/\bMoon\b/g, 'Ay'],
+  [/\bAries\b/g, 'Koç'],
+  [/\bTaurus\b/g, 'Boğa'],
+  [/\bGemini\b/g, 'İkizler'],
+  [/\bCancer\b/g, 'Yengeç'],
+  [/\bLeo\b/g, 'Aslan'],
+  [/\bVirgo\b/g, 'Başak'],
+  [/\bLibra\b/g, 'Terazi'],
+  [/\bScorpio\b/g, 'Akrep'],
+  [/\bSagittarius\b/g, 'Yay'],
+  [/\bCapricorn\b/g, 'Oğlak'],
+  [/\bAquarius\b/g, 'Kova'],
+  [/\bPisces\b/g, 'Balık'],
+];
+
+function localizeAstrologyText(value: string, locale: string) {
+  if (locale !== 'tr') return value;
+
+  return TR_ASTROLOGY_TERMS.reduce(
+    (result, [pattern, replacement]) =>
+      result.replace(pattern, replacement),
+    value,
+  );
+}
+
 function ActionButton({ label, onPress }: { label: string; onPress: () => void }) {
   return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
     <Text style={styles.actionText}>{label}</Text><Ionicons name="chevron-forward" color={colors.white} size={17} />
@@ -18,7 +52,8 @@ function ActionButton({ label, onPress }: { label: string; onPress: () => void }
 }
 
 function TextBlock({ title, body, color }: { title?: string; body: string; color: string }) {
-  return <View style={styles.textBlock}>{title ? <Text selectable style={[styles.blockTitle, { color }]}>{title}</Text> : null}<Text selectable style={[styles.body, { color }]}>{body}</Text></View>;
+  const { locale } = useLocale();
+  return <View style={styles.textBlock}>{title ? <Text selectable style={[styles.blockTitle, { color }]}>{localizeAstrologyText(title, locale)}</Text> : null}<Text selectable style={[styles.body, { color }]}>{localizeAstrologyText(body, locale)}</Text></View>;
 }
 
 function WeeklyFull({ result, messages, color }: { result: WeeklyResult; messages: Messages; color: string }) {
@@ -56,10 +91,11 @@ function SkyFull({ result, messages, color }: { result: SkyAnswerResult; message
 }
 
 function StatusContent({ item, kind, messages, onRefresh, color }: { item: PersonalizedCurrent; kind: PersonalizedKind; messages: Messages; onRefresh: () => void; color: string }) {
+  const { locale } = useLocale();
   const previewText = kind === 'sky_answer' ? (item.content.preview as { hint: string }).hint : (item.content.preview as { summary: string }).summary;
   return <>
-    <Text selectable style={[styles.cardTitle, { color }]}>{item.content.preview.headline}</Text>
-    <Text selectable style={styles.preview}>{previewText}</Text>
+    <Text selectable style={[styles.cardTitle, { color }]}>{localizeAstrologyText(item.content.preview.headline, locale)}</Text>
+    <Text selectable style={styles.preview}>{localizeAstrologyText(previewText, locale)}</Text>
     {item.status === 'processing' ? <Text style={styles.status}>{messages.processing}</Text> : null}
     {item.status === 'unavailable' ? <><Text style={styles.status}>{messages.unavailable}</Text><ActionButton label={messages.checkAgain} onPress={onRefresh} /></> : null}
     {item.status === 'preview_ready' ? <ActionButton label={kind === 'sky_answer' ? messages.openSky : messages.explorePremium} onPress={() => router.push(kind === 'sky_answer' ? '/ask' : '/premium')} /> : null}
@@ -102,8 +138,8 @@ export function PersonalizedHomeSection() {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 12 }, heading: { fontSize: 20, fontWeight: '800' },
-  segmented: { borderRadius: 14, flexDirection: 'row', padding: 4 }, segment: { alignItems: 'center', borderRadius: 11, flex: 1, minHeight: 42, justifyContent: 'center' }, segmentSelected: { backgroundColor: colors.sapphire }, segmentText: { color: colors.sapphire, fontSize: 15, fontWeight: '700' }, segmentTextSelected: { color: colors.white },
+  section: { gap: 8 }, heading: { fontSize: 16, fontWeight: '800' },
+  segmented: { borderRadius: 11, flexDirection: 'row', padding: 3 }, segment: { alignItems: 'center', borderRadius: 9, flex: 1, minHeight: 32, justifyContent: 'center' }, segmentSelected: { backgroundColor: colors.sapphire }, segmentText: { color: colors.sapphire, fontSize: 13, fontWeight: '700' }, segmentTextSelected: { color: colors.white },
   card: { borderCurve: 'continuous', borderRadius: 22, borderWidth: 1, gap: 12, minHeight: 92, padding: 18 }, cardTitle: { fontSize: 18, fontWeight: '800', lineHeight: 24 }, preview: { color: colors.muted, fontSize: 15, lineHeight: 22 }, status: { color: colors.muted, fontSize: 14, fontWeight: '600', lineHeight: 20 },
   action: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: colors.sapphire, borderRadius: 13, flexDirection: 'row', gap: 4, minHeight: 44, paddingHorizontal: 14 }, actionText: { color: colors.white, fontSize: 14, fontWeight: '800' }, pressed: { opacity: 0.68 },
   result: { gap: 14 }, textBlock: { gap: 4 }, blockTitle: { fontSize: 15, fontWeight: '800', lineHeight: 21 }, body: { fontSize: 15, lineHeight: 23 },

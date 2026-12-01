@@ -62,6 +62,11 @@ function AppShell() {
     <Stack.Screen name="sign-up" options={{ title: messages.routes.signUp, ...authHeader }} />
     <Stack.Screen name="sign-in" options={{ title: messages.routes.signIn, ...authHeader }} />
     <Stack.Screen name="profile-edit" options={{ headerShown: false }} />
+    <Stack.Screen name="notifications" options={{ title: locale === 'tr' ? 'Bildirimler' : 'Notifications', ...authHeader }} />
+    <Stack.Screen name="tasks" options={{ title: locale === 'tr' ? 'Safir G\u00f6revleri' : 'Safir Tasks', ...authHeader }} />
+    <Stack.Screen name="mood" options={{ title: locale === 'tr' ? 'Bug\u00fcnk\u00fc Modun' : 'Today\u0027s Mood', ...authHeader }} />
+    <Stack.Screen name="star-history" options={{ title: locale === 'tr' ? 'Y\u0131ld\u0131z Ar\u015fivi' : 'Star Archive', ...authHeader }} />
+    <Stack.Screen name="notification-settings" options={{ title: locale === 'tr' ? 'Bildirim Ayarlar\u0131' : 'Notification Settings', ...authHeader }} />
     <Stack.Screen name="invite-friends" options={{ title: locale === 'tr' ? 'Arkada\u015f\u0131n\u0131 Davet Et' : 'Invite Friends', ...authHeader }} />
     <Stack.Screen name="blocked-users" options={{ title: locale === 'tr' ? 'Engellediklerim' : 'Blocked Users', ...authHeader }} />
     <Stack.Screen name="purchase-history" options={{ title: locale === 'tr' ? 'Satın Alma Geçmişi' : 'Purchase History', ...authHeader }} />

@@ -7,15 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, darkColors } from '@/constants/theme';
 import { useLocale } from '@/localization';
 
-type TabId = 'home' | 'chart' | 'ask' | 'discover' | 'profile';
+type TabId = 'home' | 'chart' | 'ask' | 'discover';
 type Tab = { id: TabId; label: string; href: Href; icon: keyof typeof Ionicons.glyphMap; activeIcon: keyof typeof Ionicons.glyphMap };
 
 const tabs: Tab[] = [
-  { id: 'home', label: 'Ana Sayfa', href: '/', icon: 'home-outline', activeIcon: 'home' },
+  { id: 'home', label: 'Profilim', href: '/', icon: 'person-circle-outline', activeIcon: 'person-circle' },
   { id: 'chart', label: 'Haritam', href: '/chart', icon: 'planet-outline', activeIcon: 'planet' },
   { id: 'ask', label: 'Sor', href: '/ask' as Href, icon: 'sparkles-outline', activeIcon: 'sparkles' },
-  { id: 'discover', label: 'Keşfet', href: '/discover', icon: 'compass-outline', activeIcon: 'compass' },
-  { id: 'profile', label: 'Profil', href: '/profile', icon: 'person-outline', activeIcon: 'person' },
+  { id: 'discover', label: 'KeÅŸfet', href: '/discover', icon: 'compass-outline', activeIcon: 'compass' },
 ];
 
 const hiddenRoutes = new Set(['/sign-in', '/sign-up', '/rectification-success', '/rectification-upsell']);
@@ -24,7 +23,7 @@ const discoverRoutes = ['/discover', '/rising-sign', '/moon-sign', '/venus-sign'
 const profileRoutes = ['/profile', '/settings', '/community', '/soulmate', '/private-chat', '/zodiac-group', '/social-profile'];
 
 function activeTab(pathname: string): TabId {
-  if (profileRoutes.some((path) => pathname === path || pathname.startsWith(`${path}/`))) return 'profile';
+  if (profileRoutes.some((path) => pathname === path || pathname.startsWith(`${path}/`))) return 'home';
   if (pathname === '/ask' || pathname === '/questions' || pathname.startsWith('/questions/')) return 'ask';
   if (discoverRoutes.some((path) => pathname === path || pathname.startsWith(`${path}/`))) return 'discover';
   if (chartRoutes.some((path) => pathname === path || pathname.startsWith(`${path}/`))) return 'chart';
@@ -32,7 +31,7 @@ function activeTab(pathname: string): TabId {
 }
 
 export function GlobalTabBar() {
-  const { colorScheme, messages } = useLocale();
+  const { colorScheme, locale, messages } = useLocale();
   const palette = colorScheme === 'dark' ? darkColors : colors;
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
@@ -53,7 +52,7 @@ export function GlobalTabBar() {
   return <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: palette.surface, borderTopColor: palette.border, height: 62 + insets.bottom, paddingBottom: insets.bottom }]}>
     {tabs.map((tab) => {
       const selected = tab.id === active;
-      const label = messages.nav[tab.id];
+      const label = tab.id === 'home' ? (locale === 'tr' ? 'Profilim' : 'My Profile') : messages.nav[tab.id];
       return <Pressable accessibilityLabel={label} accessibilityRole="tab" accessibilityState={{ selected }} hitSlop={4} key={tab.id} onPress={() => navigate(tab)} style={({ pressed }) => [styles.item, tab.id === 'ask' && styles.askItem, pressed && styles.pressed]}>
         <View style={tab.id === 'ask' ? [styles.askIcon, { backgroundColor: palette.sapphireSoft, borderColor: palette.surface }, selected && { backgroundColor: palette.sapphire }] : undefined}><Ionicons color={tab.id === 'ask' ? (selected ? palette.white : palette.sapphire) : selected ? palette.sapphire : palette.muted} name={selected ? tab.activeIcon : tab.icon} size={tab.id === 'ask' ? 25 : 24} /></View>
         <Text style={[styles.label, { color: selected ? palette.sapphire : palette.muted }]}>{label}</Text>
