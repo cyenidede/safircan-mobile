@@ -23,6 +23,8 @@ export type StarTransactionItem = {
   createdAt: string;
   balanceAfter: number;
   taskCode: StarTaskCode | null;
+  rewardKind: string | null;
+  educationLevel: number | null;
 };
 
 export type StarTransactionsPage = {
@@ -80,6 +82,20 @@ function normalizeTransaction(value: unknown): StarTransactionItem | null {
       ? value.taskCode
       : null;
 
+  const rewardKind =
+    value.rewardKind === 'astrology_education_level' ||
+    value.rewardKind === 'astrology_education_completion'
+      ? value.rewardKind
+      : null;
+
+  const educationLevel =
+    typeof value.educationLevel === 'number' &&
+    Number.isInteger(value.educationLevel) &&
+    value.educationLevel >= 1 &&
+    value.educationLevel <= 6
+      ? value.educationLevel
+      : null;
+
   if (
     !id ||
     amount === null ||
@@ -99,6 +115,8 @@ function normalizeTransaction(value: unknown): StarTransactionItem | null {
     createdAt,
     balanceAfter,
     taskCode,
+    rewardKind,
+    educationLevel,
   };
 }
 

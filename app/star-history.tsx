@@ -104,6 +104,23 @@ function historySourceLabel(
   isTr: boolean,
 ) {
   if (
+    item.rewardKind === 'astrology_education_level' &&
+    item.educationLevel
+  ) {
+    return isTr
+      ? `Astroloji E\u011fitimi \u00b7 Seviye ${item.educationLevel}`
+      : `Astrology Course \u00b7 Level ${item.educationLevel}`;
+  }
+
+  if (
+    item.rewardKind ===
+    'astrology_education_completion'
+  ) {
+    return isTr
+      ? 'G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131 Final Bonusu'
+      : 'Sky Apprentice Final Bonus';
+  }
+  if (
     item.source === 'task_reward' &&
     item.taskCode
   ) {
