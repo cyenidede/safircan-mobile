@@ -1,19 +1,63 @@
-import { router, type Href } from 'expo-router';
+import { router, type Href, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { colors } from '@/constants/theme';
 import { PREMIUM_PRODUCTS } from '@/constants/products';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { getAstrologyEducation } from '@/features/education/api';
 import { useLocale, usePalette } from '@/localization';
 
 export default function DiscoverScreen() {
-  const { messages, locale } = useLocale(); const palette = usePalette(); const m = messages.discover;
+  const { messages, locale } = useLocale();
+  const palette = usePalette();
+  const m = messages.discover;
+  const { session } = useAuth();
+
+  const [educationCompleted, setEducationCompleted] =
+    useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      const token = session?.access_token;
+
+      if (!token) {
+        setEducationCompleted(false);
+        return;
+      }
+
+      let active = true;
+
+      void getAstrologyEducation(token)
+        .then((state) => {
+          if (active) {
+            setEducationCompleted(state.badgeEarned);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setEducationCompleted(false);
+          }
+        });
+
+      return () => {
+        active = false;
+      };
+    }, [session?.access_token]),
+  );
   const topics = [
     {
       id: 'astrology-education',
       title: locale === 'tr' ? 'Temel Astroloji E\u011fitimi' : 'Basic Astrology Course',
-      meta: locale === 'tr' ? '\u00dccretsiz \u00b7 6 seviye \u00b7 220 Y\u0131ld\u0131z' : 'Free \u00b7 6 levels \u00b7 220 Stars',
+      meta: educationCompleted
+        ? locale === 'tr'
+          ? 'Tamamland\u0131'
+          : 'Completed'
+        : locale === 'tr'
+          ? '\u00dccretsiz \u00b7 6 seviye \u00b7 220 Y\u0131ld\u0131z'
+          : 'Free \u00b7 6 levels \u00b7 220 Stars',
       route: '/astrology-education' as Href,
     },
     { id: 'ascendant', title: m.ascendant, route: '/rising-sign' as Href },

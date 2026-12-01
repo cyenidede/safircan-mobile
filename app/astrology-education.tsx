@@ -86,6 +86,10 @@ export default function AstrologyEducationScreen() {
     educationState?.completedLevelCount ??
     0;
 
+  const courseCompleted =
+    completedLevelCount >=
+    ASTROLOGY_EDUCATION_LEVELS.length;
+
   const unlockedThrough =
     educationState?.unlockedThrough ??
     1;
@@ -131,21 +135,29 @@ export default function AstrologyEducationScreen() {
             : 'Basic Astrology Course'}
         </Text>
 
-        <Text
+                <Text
           style={[
             styles.pageDescription,
             { color: palette.muted },
           ]}>
-          {isTr
-            ? '6 seviyeyi tamamla, 60 sorunun tamam\u0131n\u0131 do\u011fru yan\u0131tla ve G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131 rozetini kazan.'
-            : 'Complete 6 levels, answer all 60 questions correctly and earn the Sky Apprentice badge.'}
+          {courseCompleted
+            ? isTr
+              ? 'E\u011fitim tamamlanm\u0131\u015ft\u0131r. 6 seviye ve 60 sorunun tamam\u0131 ba\u015far\u0131yla tamamlanm\u0131\u015ft\u0131r.'
+              : 'Course completed. All 6 levels and 60 questions were successfully completed.'
+            : isTr
+              ? '6 seviyeyi tamamla, 60 sorunun tamam\u0131n\u0131 do\u011fru yan\u0131tla ve G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131 rozetini kazan.'
+              : 'Complete 6 levels, answer all 60 questions correctly and earn the Sky Apprentice badge.'}
         </Text>
 
         <View style={styles.freePill}>
           <Text style={styles.freePillText}>
-            {isTr
-              ? '\u00dcCRETS\u0130Z'
-              : 'FREE'}
+            {courseCompleted
+              ? isTr
+                ? 'TAMAMLANDI'
+                : 'COMPLETED'
+              : isTr
+                ? '\u00dcCRETS\u0130Z'
+                : 'FREE'}
           </Text>
         </View>
       </View>
@@ -161,9 +173,13 @@ export default function AstrologyEducationScreen() {
         <View style={styles.progressTop}>
           <View>
             <Text style={styles.progressLabel}>
-              {isTr
-                ? 'E\u011e\u0130T\u0130M \u0130LERLEMEN'
-                : 'COURSE PROGRESS'}
+              {courseCompleted
+                ? isTr
+                  ? 'E\u011e\u0130T\u0130M TAMAMLANDI'
+                  : 'COURSE COMPLETED'
+                : isTr
+                  ? 'E\u011e\u0130T\u0130M \u0130LERLEMEN'
+                  : 'COURSE PROGRESS'}
             </Text>
 
             <View style={styles.progressValueRow}>
@@ -203,10 +219,14 @@ export default function AstrologyEducationScreen() {
           />
         </View>
 
-        <Text style={styles.rewardCopy}>
-          {isTr
-            ? `Toplam ${ASTROLOGY_EDUCATION_TOTAL_REWARD} Y\u0131ld\u0131z kazanabilirsin`
-            : `Earn up to ${ASTROLOGY_EDUCATION_TOTAL_REWARD} Stars`}
+                <Text style={styles.rewardCopy}>
+          {courseCompleted
+            ? isTr
+              ? `Kazand\u0131\u011f\u0131n\u0131z toplam ${ASTROLOGY_EDUCATION_TOTAL_REWARD} Y\u0131ld\u0131z bakiyenize eklenmi\u015ftir.`
+              : `The ${ASTROLOGY_EDUCATION_TOTAL_REWARD} Stars you earned have been added to your balance.`
+            : isTr
+              ? `Toplam ${ASTROLOGY_EDUCATION_TOTAL_REWARD} Y\u0131ld\u0131z kazanabilirsin`
+              : `Earn up to ${ASTROLOGY_EDUCATION_TOTAL_REWARD} Stars`}
         </Text>
       </View>
 
@@ -278,14 +298,18 @@ export default function AstrologyEducationScreen() {
               : ASTROLOGY_EDUCATION_BADGE.titleEn}
           </Text>
 
-          <Text
+                    <Text
             style={[
               styles.badgeDescription,
               { color: palette.muted },
             ]}>
-            {isTr
-              ? `6 seviyenin tamam\u0131n\u0131 bitirdi\u011finde profilinde g\u00f6r\u00fcn\u00fcr ve ayr\u0131ca +${ASTROLOGY_EDUCATION_COMPLETION_BONUS} bonus Y\u0131ld\u0131z kazan\u0131rs\u0131n.`
-              : `Complete all 6 levels to display it on your profile and earn an extra ${ASTROLOGY_EDUCATION_COMPLETION_BONUS} Stars.`}
+            {courseCompleted
+              ? isTr
+                ? `G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131 rozeti profilinize eklenmi\u015ftir. +${ASTROLOGY_EDUCATION_COMPLETION_BONUS} Y\u0131ld\u0131z final bonusu bakiyenize eklenmi\u015ftir.`
+                : `The Sky Apprentice badge has been added to your profile. The ${ASTROLOGY_EDUCATION_COMPLETION_BONUS}-Star final bonus has been added to your balance.`
+              : isTr
+                ? `6 seviyenin tamam\u0131n\u0131 bitirdi\u011finde profilinde g\u00f6r\u00fcn\u00fcr ve ayr\u0131ca +${ASTROLOGY_EDUCATION_COMPLETION_BONUS} bonus Y\u0131ld\u0131z kazan\u0131rs\u0131n.`
+                : `Complete all 6 levels to display it on your profile and earn an extra ${ASTROLOGY_EDUCATION_COMPLETION_BONUS} Stars.`}
           </Text>
         </View>
       </View>
@@ -382,7 +406,7 @@ export default function AstrologyEducationScreen() {
                       size={21}
                     />
                   ) : (
-                    <Text
+            <Text
                       style={[
                         styles.levelNumberText,
                         {
@@ -402,7 +426,7 @@ export default function AstrologyEducationScreen() {
                     style={
                       styles.levelTitleRow
                     }>
-                    <Text
+            <Text
                       style={[
                         styles.levelTitle,
                         {
@@ -434,7 +458,7 @@ export default function AstrologyEducationScreen() {
                     />
                   </View>
 
-                  <Text
+          <Text
                     style={[
                       styles.levelDescription,
                       {
@@ -451,7 +475,7 @@ export default function AstrologyEducationScreen() {
                     style={
                       styles.levelMeta
                     }>
-                    <Text
+            <Text
                       style={[
                         styles.questionCount,
                         {
@@ -464,7 +488,7 @@ export default function AstrologyEducationScreen() {
                         : '10 questions'}
                     </Text>
 
-                    <Text
+            <Text
                       style={
                         styles.levelReward
                       }>
@@ -475,7 +499,7 @@ export default function AstrologyEducationScreen() {
                         : 'Stars'}
                     </Text>
 
-                    <Text
+            <Text
                       style={[
                         styles.levelStatus,
                         {
@@ -523,14 +547,18 @@ export default function AstrologyEducationScreen() {
           size={23}
         />
 
-        <Text
+                <Text
           style={[
             styles.ruleText,
             { color: palette.navy },
           ]}>
-          {isTr
-            ? 'Bir sonraki seviyenin kilidini a\u00e7mak i\u00e7in testte 10 sorunun 10\u2019unu da do\u011fru yan\u0131tlaman gerekir.'
-            : 'You need all 10 answers correct to unlock the next level.'}
+          {courseCompleted
+            ? isTr
+              ? 'Temel Astroloji E\u011fitimi tamamlanm\u0131\u015ft\u0131r. T\u00fcm seviye \u00f6d\u00fclleri ve final bonusu Y\u0131ld\u0131z bakiyenize eklenmi\u015ftir.'
+              : 'The Basic Astrology Course is complete. All level rewards and the final bonus have been added to your Star balance.'
+            : isTr
+              ? 'Bir sonraki seviyenin kilidini a\u00e7mak i\u00e7in testte 10 sorunun 10\u2019unu da do\u011fru yan\u0131tlaman gerekir.'
+              : 'You need all 10 answers correct to unlock the next level.'}
         </Text>
       </View>
     </Screen>
