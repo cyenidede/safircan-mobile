@@ -524,6 +524,26 @@ export default function AstrologyEducationScreen() {
                             : 'Locked'}
                     </Text>
                   </View>
+
+                  {completed ? (
+                    <View style={styles.reviewRow}>
+                      <Ionicons
+                        color={palette.sapphire}
+                        name="book-outline"
+                        size={15}
+                      />
+
+                      <Text
+                        style={[
+                          styles.reviewText,
+                          { color: palette.sapphire },
+                        ]}>
+                        {isTr
+                          ? 'DERS\u0130 \u0130NCELE'
+                          : 'REVIEW LESSON'}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
               </Pressable>
             );
@@ -771,6 +791,17 @@ const styles = StyleSheet.create({
   levelStatus: {
     fontSize: 12,
     fontWeight: '900',
+  },
+  reviewRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 5,
+    marginTop: 2,
+  },
+  reviewText: {
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 0.5,
   },
   ruleCard: {
     alignItems: 'flex-start',
