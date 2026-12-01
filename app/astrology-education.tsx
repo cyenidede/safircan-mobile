@@ -344,7 +344,9 @@ export default function AstrologyEducationScreen() {
                             ? '/astrology-level-four'
                             : level.id === 5
                               ? '/astrology-level-five'
-                              : `/astrology-lesson?level=${level.id}`
+                              : level.id === 6
+                                ? '/astrology-level-six'
+                                : `/astrology-lesson?level=${level.id}`
                     ) as Href,
                   );
                 }}

@@ -22,6 +22,7 @@ import {
   type CurrentBirthInput,
 } from '@/features/astrology/birthInputStorage';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { getAstrologyEducation } from '@/features/education/api';
 import { useEntitlements } from '@/features/premium/EntitlementProvider';
 import { PersonalizedHomeSection } from '@/features/personalized/PersonalizedHomeSection';
 import { getDailyMood, type DailyMoodCode } from '@/features/mood/api';
@@ -89,6 +90,8 @@ export default function HomeScreen() {
   const [astro, setAstro] = useState<AstroSummary | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [activeMood, setActiveMood] = useState<DailyMoodCode | null>(null);
+  const [educationBadgeEarned, setEducationBadgeEarned] =
+    useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
   const [photoSaving, setPhotoSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -105,6 +108,7 @@ export default function HomeScreen() {
         setAstro(null);
         setPhotoUrl(null);
         setActiveMood(null);
+        setEducationBadgeEarned(false);
         return;
       }
 
@@ -122,18 +126,26 @@ export default function HomeScreen() {
         setBirthProfile(nextBirthProfile);
 
         if (session?.access_token) {
-          const [social, moodState] = await Promise.all([
-            getSocialHome(session.access_token).catch(() => null),
-            getDailyMood(session.access_token).catch(() => null),
-          ]);
+          const [social, moodState, educationState] =
+            await Promise.all([
+              getSocialHome(session.access_token).catch(() => null),
+              getDailyMood(session.access_token).catch(() => null),
+              getAstrologyEducation(
+                session.access_token,
+              ).catch(() => null),
+            ]);
 
           if (!active) return;
 
           setPhotoUrl(social?.profile?.photoUrl ?? null);
           setActiveMood(moodState?.active?.moodCode ?? null);
+          setEducationBadgeEarned(
+            educationState?.badgeEarned ?? false,
+          );
         } else {
           setPhotoUrl(null);
           setActiveMood(null);
+          setEducationBadgeEarned(false);
         }
 
         if (
@@ -585,6 +597,80 @@ export default function HomeScreen() {
             </View>
 
           </View>
+          {educationBadgeEarned ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                isTr
+                  ? 'G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131 rozeti'
+                  : 'Sky Apprentice badge'
+              }
+              onPress={() =>
+                Alert.alert(
+                  isTr
+                    ? 'G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131'
+                    : 'Sky Apprentice',
+                  isTr
+                    ? 'Temel Astroloji E\u011fitimindeki 6 seviyeyi ve 60 soruyu ba\u015far\u0131yla tamamlayarak bu rozeti kazand\u0131n.'
+                    : 'You earned this badge by successfully completing all 6 levels and 60 questions of the Basic Astrology Course.',
+                  [
+                    {
+                      text: isTr
+                        ? 'E\u011fitimi G\u00f6r'
+                        : 'View Course',
+                      onPress: () =>
+                        router.push(
+                          '/astrology-education' as Href,
+                        ),
+                    },
+                    {
+                      text: isTr
+                        ? 'Kapat'
+                        : 'Close',
+                      style: 'cancel',
+                    },
+                  ],
+                )
+              }
+              style={({ pressed }) => [
+                styles.skyBadge,
+                pressed && styles.pressed,
+              ]}>
+              <View style={styles.skyBadgeRibbons}>
+                <View
+                  style={[
+                    styles.skyBadgeRibbon,
+                    styles.skyBadgeRibbonLeft,
+                  ]}
+                />
+
+                <View
+                  style={[
+                    styles.skyBadgeRibbon,
+                    styles.skyBadgeRibbonRight,
+                  ]}
+                />
+              </View>
+
+              <View style={styles.skyBadgeMedal}>
+                <View style={styles.skyBadgeInner}>
+                  <Ionicons
+                    color="#F5CE64"
+                    name="star"
+                    size={15}
+                  />
+
+                  <Ionicons
+                    color="#FFF4C7"
+                    name="sparkles"
+                    size={7}
+                    style={styles.skyBadgeSpark}
+                  />
+                </View>
+              </View>
+            </Pressable>
+          ) : null}
+
         </View>
 
         <View style={styles.astrologyRow}>
@@ -1214,6 +1300,71 @@ const styles = StyleSheet.create({
     lineHeight: 27,
   },
 
+
+  skyBadge: {
+    alignItems: 'center',
+    height: 48,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: 2,
+    top: 15,
+    width: 42,
+    zIndex: 5,
+  },
+
+  skyBadgeMedal: {
+    alignItems: 'center',
+    backgroundColor: '#C99B32',
+    borderRadius: 18,
+    height: 36,
+    justifyContent: 'center',
+    position: 'absolute',
+    top: 0,
+    width: 36,
+    zIndex: 2,
+  },
+
+  skyBadgeInner: {
+    alignItems: 'center',
+    backgroundColor: '#10264D',
+    borderColor: '#F1CA68',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    height: 28,
+    justifyContent: 'center',
+    position: 'relative',
+    width: 28,
+  },
+
+  skyBadgeSpark: {
+    position: 'absolute',
+    right: 2,
+    top: 2,
+  },
+
+  skyBadgeRibbons: {
+    bottom: 1,
+    flexDirection: 'row',
+    gap: 1,
+    position: 'absolute',
+    zIndex: 1,
+  },
+
+  skyBadgeRibbon: {
+    backgroundColor: '#C99B32',
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
+    height: 17,
+    width: 8,
+  },
+
+  skyBadgeRibbonLeft: {
+    transform: [{ rotate: '12deg' }],
+  },
+
+  skyBadgeRibbonRight: {
+    transform: [{ rotate: '-12deg' }],
+  },
 
   astrologyRow: {
     flexDirection: 'row',
