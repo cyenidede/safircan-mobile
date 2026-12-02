@@ -62,6 +62,33 @@ const ASPECT_TR: Record<
   opposition: 'Kar\u015f\u0131t',
 };
 
+
+const PLANET_THEME_TR: Record<string, string> = {
+  Sun: 'kimlik ve irade',
+  Moon: 'duygular ve i\u00e7g\u00fcd\u00fcler',
+  Mercury: 'zihin ve ileti\u015fim',
+  Venus: 'ili\u015fkiler ve de\u011ferler',
+  Mars: 'hareket ve cesaret',
+  Jupiter: 'b\u00fcy\u00fcme ve f\u0131rsatlar',
+  Saturn: 'sorumluluk ve s\u0131n\u0131rlar',
+  Uranus: 'de\u011fi\u015fim ve \u00f6zg\u00fcrl\u00fck',
+  Neptune: 'sezgi ve hayaller',
+  Pluto: 'd\u00f6n\u00fc\u015f\u00fcm ve g\u00fc\u00e7',
+};
+
+const PLANET_THEME_EN: Record<string, string> = {
+  Sun: 'identity and will',
+  Moon: 'emotions and instincts',
+  Mercury: 'thinking and communication',
+  Venus: 'relationships and values',
+  Mars: 'action and courage',
+  Jupiter: 'growth and opportunity',
+  Saturn: 'responsibility and boundaries',
+  Uranus: 'change and freedom',
+  Neptune: 'intuition and imagination',
+  Pluto: 'transformation and power',
+};
+
 const ASPECT_EN: Record<
   GeneralSkyAspect['aspect'],
   string
@@ -689,6 +716,115 @@ export default function TodaysSkyScreen() {
   );
 }
 
+
+function capitalizeInterpretation(value: string) {
+  if (!value) return value;
+
+  return (
+    value.charAt(0).toLocaleUpperCase('tr-TR') +
+    value.slice(1)
+  );
+}
+
+function generalAspectInterpretation(
+  aspect: GeneralSkyAspect,
+  isTr: boolean,
+) {
+  const first = isTr
+    ? PLANET_THEME_TR[aspect.planetA] ?? aspect.planetA
+    : PLANET_THEME_EN[aspect.planetA] ?? aspect.planetA;
+
+  const second = isTr
+    ? PLANET_THEME_TR[aspect.planetB] ?? aspect.planetB
+    : PLANET_THEME_EN[aspect.planetB] ?? aspect.planetB;
+
+  if (isTr) {
+    switch (aspect.aspect) {
+      case 'conjunction':
+        return (
+          first +
+          ' ile ' +
+          second +
+          ' ayn\u0131 noktada yo\u011funla\u015f\u0131yor; bu iki alan bug\u00fcn birlikte daha belirgin hissedilebilir.'
+        );
+
+      case 'sextile':
+        return (
+          first +
+          ' ile ' +
+          second +
+          ' birbirini destekliyor; do\u011fru zamanda at\u0131lan k\u00fc\u00e7\u00fck bir ad\u0131m ak\u0131\u015f\u0131 kolayla\u015ft\u0131rabilir.'
+        );
+
+      case 'trine':
+        return (
+          first +
+          ' ile ' +
+          second +
+          ' aras\u0131nda do\u011fal bir uyum var; geli\u015fmeler daha rahat ve ak\u0131c\u0131 ilerleyebilir.'
+        );
+
+      case 'square':
+        return (
+          first +
+          ' ile ' +
+          second +
+          ' aras\u0131nda gerilim olu\u015fabilir; acele tepki yerine denge kurmak daha \u00f6nemli hale geliyor.'
+        );
+
+      case 'opposition':
+        return (
+          first +
+          ' ile ' +
+          second +
+          ' kar\u015f\u0131 kar\u015f\u0131ya geliyor; iki farkl\u0131 ihtiyac\u0131 ayn\u0131 anda dengelemek gerekebilir.'
+        );
+    }
+  }
+
+  switch (aspect.aspect) {
+    case 'conjunction':
+      return (
+        first +
+        ' and ' +
+        second +
+        ' are strongly combined today, making both themes more noticeable.'
+      );
+
+    case 'sextile':
+      return (
+        first +
+        ' and ' +
+        second +
+        ' support each other, creating an opening for constructive action.'
+      );
+
+    case 'trine':
+      return (
+        first +
+        ' and ' +
+        second +
+        ' flow naturally together, making progress feel easier.'
+      );
+
+    case 'square':
+      return (
+        first +
+        ' and ' +
+        second +
+        ' may create tension, making adjustment more important than quick reactions.'
+      );
+
+    case 'opposition':
+      return (
+        first +
+        ' and ' +
+        second +
+        ' pull in different directions, highlighting the need for balance.'
+      );
+  }
+}
+
 function AspectRow({
   aspect,
   isTr,
@@ -772,6 +908,22 @@ function AspectRow({
             : 'Orb ' +
               aspect.orb.toFixed(2) +
               '\u00b0'}
+        </Text>
+
+        <Text
+          style={[
+            styles.aspectInterpretation,
+            {
+              color:
+                palette.muted,
+            },
+          ]}>
+          {capitalizeInterpretation(
+            generalAspectInterpretation(
+              aspect,
+              isTr,
+            ),
+          )}
         </Text>
       </View>
     </View>
@@ -1014,7 +1166,7 @@ const styles = StyleSheet.create({
   },
 
   aspectRow: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     borderBottomWidth:
       StyleSheet.hairlineWidth,
     flexDirection: 'row',
@@ -1024,6 +1176,7 @@ const styles = StyleSheet.create({
 
   aspectDot: {
     borderRadius: 5,
+    marginTop: 7,
     height: 8,
     width: 8,
   },
@@ -1037,6 +1190,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
     lineHeight: 19,
+  },
+
+
+  aspectInterpretation: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginTop: 4,
   },
 
   aspectOrb: {
