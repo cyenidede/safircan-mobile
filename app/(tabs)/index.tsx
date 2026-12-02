@@ -719,6 +719,48 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/todays-sky' as Href)}
+        style={({ pressed }) => [
+          styles.todaySkyCard,
+          { backgroundColor: palette.navy },
+          pressed && styles.pressed,
+        ]}>
+        <View style={styles.todaySkyIcon}>
+          <Ionicons
+            color={colors.gold}
+            name="moon-outline"
+            size={25}
+          />
+        </View>
+
+        <View style={styles.todaySkyCopy}>
+          <Text style={styles.todaySkyEyebrow}>
+            {isTr
+              ? 'BUG\u00dcN\u00dcN G\u00d6KY\u00dcZ\u00dc'
+              : "TODAY'S SKY"}
+          </Text>
+
+          <Text style={styles.todaySkyTitle}>
+            {isTr
+              ? 'Bug\u00fcn g\u00f6ky\u00fcz\u00fcnde ne var?'
+              : "What's in the sky today?"}
+          </Text>
+
+          <Text style={styles.todaySkyDescription}>
+            {isTr
+              ? 'Genel G\u00f6ky\u00fcz\u00fc \u00dccretsiz \u00b7 Sana \u00d6zel Yorum Premium'
+              : 'General sky free \u00b7 Personal effects Premium'}
+          </Text>
+        </View>
+
+        <Ionicons
+          color={colors.white}
+          name="chevron-forward"
+          size={21}
+        />
+      </Pressable>
       <PersonalizedHomeSection />
 
       <Pressable
@@ -1405,6 +1447,47 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 
+  todaySkyCard: {
+    alignItems: 'center',
+    borderRadius: 21,
+    flexDirection: 'row',
+    gap: 13,
+    padding: 16,
+  },
+
+  todaySkyIcon: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.10)',
+    borderRadius: 17,
+    height: 50,
+    justifyContent: 'center',
+    width: 50,
+  },
+
+  todaySkyCopy: {
+    flex: 1,
+    gap: 3,
+  },
+
+  todaySkyEyebrow: {
+    color: colors.gold,
+    fontSize: 10.5,
+    fontWeight: '900',
+    letterSpacing: 0.8,
+  },
+
+  todaySkyTitle: {
+    color: colors.white,
+    fontSize: 16.5,
+    fontWeight: '900',
+    lineHeight: 21,
+  },
+
+  todaySkyDescription: {
+    color: '#DCEAF8',
+    fontSize: 12,
+    lineHeight: 17,
+  },
   calendarCard: {
     alignItems: 'center',
     borderRadius: 19,
