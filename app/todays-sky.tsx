@@ -20,6 +20,7 @@ import {
   type GeneralSkyAspect,
   type GeneralSkyResponse,
 } from '@/features/astrology/api/general-sky';
+import { syncTodaysSkyWidget } from '@/features/astrology/widgets/syncTodaysSkyWidget';
 import { useEntitlements } from '@/features/premium/EntitlementProvider';
 import { useLocale, usePalette } from '@/localization';
 
@@ -170,6 +171,15 @@ export default function TodaysSkyScreen() {
           await getGeneralSky();
 
         setGeneralSky(result);
+
+        try {
+          syncTodaysSkyWidget(
+            result,
+          );
+        } catch {
+          // Widget sync must never block
+          // the in-app sky experience.
+        }
       } catch {
         setGeneralSkyError(true);
       } finally {

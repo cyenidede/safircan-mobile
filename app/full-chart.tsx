@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { memo, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { colors } from '@/constants/theme';
 import { useAstrologyChart } from '@/features/astrology/AstrologyChartProvider';
@@ -37,7 +37,7 @@ export function PremiumNatalExperience({ data, onOpenForecast, preview = false }
   const { messages }=useLocale(); const palette=usePalette(); const p=messages.premiumPreview; const labels=p.categories.split('|'); const counts=p.counts.split('|');
   const categories: {id:Category;label:string;count:string}[]=['indicators','character','questions','forecast','wheel'].map((id,index)=>({id:id as Category,label:labels[index],count:counts[index]}));
   const [category, setCategory] = useState<Category | null>(null);
-  const tabsRef = useRef<ScrollView>(null);
+  const tabsRef = useRef<ScrollViewInstance | null>(null);
   const tabsWidth = useRef(0);
   const layouts = useRef<Partial<Record<Category, { x: number; width: number }>>>({});
   const centerTab = (next: Category) => { const item = layouts.current[next]; if (item && tabsWidth.current) tabsRef.current?.scrollTo({ animated: true, x: Math.max(0, item.x + item.width / 2 - tabsWidth.current / 2) }); };

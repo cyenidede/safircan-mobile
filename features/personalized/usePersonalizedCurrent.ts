@@ -60,7 +60,7 @@ export function usePersonalizedCurrent(accessToken: string | undefined, locale: 
   const [blockingIssue, setBlockingIssue] = useState<'auth_required' | 'account_unavailable' | null>(null);
   const mountedRef = useRef(true);
   const focusedRef = useRef(false);
-  const appStateRef = useRef<AppStateStatus>(AppState.currentState ?? 'active');
+  const appStateRef = useRef<AppStateStatus>((AppState.currentState ?? 'active') as AppStateStatus);
   const ownerRef = useRef(`${accessToken ?? ''}:${locale}`);
   const generations = useRef(createPersonalizedGenerationGate());
   const controllers = useRef<Partial<Record<PersonalizedKind, AbortController>>>({});

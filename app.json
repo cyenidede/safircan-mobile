@@ -49,7 +49,35 @@
           "locationWhenInUsePermission": "Safir Can, gezegen saatlerini bulunduğun konuma göre hesaplamak için konumunu kullanır."
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "com.safircan.app.widgets",
+          "groupIdentifier": "group.com.safircan.app",
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "TodaysSkyWidget",
+              "displayName": "Bugünün Gökyüzü",
+              "description": "Ay burcunu, günün temasını ve Premium kişisel etkiyi gösterir.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ]
+              },
+              "android": {
+                "minWidth": 180,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "both"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
