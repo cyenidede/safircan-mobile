@@ -5,7 +5,6 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'rea
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { colors } from '@/constants/theme';
-import { PREMIUM_PRODUCTS } from '@/constants/products';
 import { getAuthenticatedBirthProfile } from '@/features/astrology/api/birth-profile';
 import { localizeZodiacSignForLocale } from '@/features/astrology/zodiac';
 import { useLocale, usePalette } from '@/localization';
@@ -62,16 +61,12 @@ export function SoulmateExperience() {
 
   const openChat = async (candidate: SoulmateCandidate) => {
     if (!session?.access_token) return;
-    if (usage && !usage.allowed) {
-      router.push({ pathname: '/premium', params: { product: 'messaging_subscription' } } as Href);
-      return;
-    }
     try {
       const result = await startConversation(session.access_token, candidate.profile.userId);
       router.push({ pathname: '/private-chat', params: { conversationId: result.conversationId, handle: candidate.profile.handle, targetUserId: candidate.profile.userId } } as unknown as Href);
     } catch (cause) {
       if (cause instanceof SocialApiError && cause.code === 'quota_exceeded') {
-        router.push({ pathname: '/premium', params: { product: 'messaging_subscription' } } as Href);
+        setMessage('Ücretsiz mesaj hakkın doldu. Sohbet ekranından Yıldız kullanarak devam edebilirsin.');
         return;
       }
       setMessage(cause instanceof SocialApiError && (cause.code === 'handle_required' || cause.status === 409)

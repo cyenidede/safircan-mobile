@@ -15,7 +15,12 @@ import { matchesNotificationRead } from './notificationPresentation';
 const PROMPT_DISMISSED_KEY = 'safircan.social.push-prompt-dismissed.v1';
 const PENDING_ROUTE_KEY = 'safircan.social.pending-notification-route.v1';
 
-type NotificationType = 'soulmate_match' | 'private_message' | 'question_answered' | 'daily_mood_expired' | 'birthday';
+type NotificationType =
+  | 'soulmate_match'
+  | 'private_message'
+  | 'question_answered'
+  | 'daily_mood_expired'
+  | 'birthday';
 type NotificationResponse = { notification: { request: { content: { data?: Record<string, unknown> } } } };
 type ContextValue = {
   unreadCount: number;
@@ -58,6 +63,7 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
   const [shouldPrompt, setShouldPrompt] = useState(false);
   const [pushPermissionBlocked, setPushPermissionBlocked] = useState(false);
   const initializedPushUserId = useRef<string | null>(null);
+  const registeredPushIdentity = useRef<string | null>(null);
 
   const applyCount = useCallback(async (count: number) => {
     const safeCount = Math.max(0, Math.trunc(count) || 0);
@@ -81,34 +87,66 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
   const dismissPrompt = useCallback(async () => { await AsyncStorage.setItem(PROMPT_DISMISSED_KEY, '1'); setShouldPrompt(false); }, []);
 
   const enablePush = useCallback(async () => {
-    if (!remotePushAvailable || !session?.access_token || !Device.isDevice || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return false;
+    if (__DEV__) console.log('[push-debug] enablePush-called', {
+      remotePushAvailable,
+      authenticated: Boolean(session?.access_token),
+      physicalDevice: Device.isDevice,
+      platform: Platform.OS,
+      androidApiLevel: Platform.OS === 'android' ? Platform.Version : null,
+    });
+    if (!remotePushAvailable || !session?.access_token || !Device.isDevice || (Platform.OS !== 'ios' && Platform.OS !== 'android')) {
+      const reason = !remotePushAvailable
+        ? 'remote-push-unavailable'
+        : !session?.access_token
+          ? 'missing-auth-session'
+          : !Device.isDevice
+            ? 'not-physical-device'
+            : 'unsupported-platform';
+      if (__DEV__) console.log('[push-debug] enablePush-early-return', {
+        reason,
+        remotePushAvailable,
+        authenticated: Boolean(session?.access_token),
+        physicalDevice: Device.isDevice,
+        supportedPlatform: Platform.OS === 'ios' || Platform.OS === 'android',
+      });
+      return false;
+    }
     try {
       const notifications = await loadNotificationsModule();
-      if (!notifications) return false;
-
-      if (Platform.OS === 'android') {
-        await notifications.setNotificationChannelAsync(
-          'default',
-          {
-            name: 'Genel bildirimler',
-            importance:
-              notifications.AndroidImportance.DEFAULT,
-          },
-        );
+      if (!notifications) {
+        if (__DEV__) console.log('[push-debug] enablePush-early-return', { reason: 'notifications-module-unavailable' });
+        return false;
       }
-
-      let permission =
-        await notifications.getPermissionsAsync();
-
+      if (Platform.OS === 'android') {
+        await notifications.setNotificationChannelAsync('default', {
+          name: 'Genel bildirimler',
+          importance: notifications.AndroidImportance.DEFAULT,
+        });
+        if (__DEV__) console.log('[push-debug] android-channel-created', { channelId: 'default' });
+      }
+      let permission = await notifications.getPermissionsAsync();
+      if (__DEV__) {
+        console.log('[push-debug] permission-before', permission);
+        console.log('[push-debug] permission-status', permission.status);
+        console.log('[push-debug] permission-granted', permission.granted);
+        console.log('[push-debug] permission-canAskAgain', permission.canAskAgain);
+      }
       if (
         permission.status !== 'granted' &&
         permission.canAskAgain !== false
       ) {
-        permission =
-          await notifications.requestPermissionsAsync();
+        if (__DEV__) console.log('[push-debug] request-permission-called');
+        permission = await notifications.requestPermissionsAsync();
+        if (__DEV__) console.log('[push-debug] request-permission-result', permission);
       }
-
       if (permission.status !== 'granted') {
+        if (__DEV__) console.log('[push-debug] permission not granted', {
+          status: permission.status,
+          granted: permission.granted,
+          canAskAgain: permission.canAskAgain,
+          expires: permission.expires,
+        });
+
         if (permission.canAskAgain === false) {
           setPushPermissionBlocked(true);
           await dismissPrompt();
@@ -120,14 +158,32 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
         return false;
       }
       const easProjectId = projectId();
-      if (!easProjectId) return false;
+      if (__DEV__) console.log('[push-debug] expo-project-id', { found: Boolean(easProjectId), value: easProjectId });
+      if (!easProjectId) {
+        if (__DEV__) console.log('[push-debug] enablePush-early-return', { reason: 'expo-project-id-missing' });
+        return false;
+      }
+      if (__DEV__) console.log('[push-debug] getExpoPushTokenAsync called');
       const token = await notifications.getExpoPushTokenAsync({ projectId: easProjectId });
-      await registerSocialPushToken(session.access_token, { token: token.data, platform: Platform.OS, deviceId: await getSocialPushDeviceId() });
+      const maskedToken = token.data.length > 8 ? `${token.data.slice(0, 8)}…` : 'short-token';
+      if (__DEV__) console.log('[push-debug] expo-token-created', { token: maskedToken });
+      const registrationIdentity = `${session.user.id}:${token.data}`;
+      if (registeredPushIdentity.current !== registrationIdentity) {
+        if (__DEV__) console.log('[push-debug] register-start');
+        await registerSocialPushToken(session.access_token, { token: token.data, platform: Platform.OS, deviceId: await getSocialPushDeviceId() });
+        registeredPushIdentity.current = registrationIdentity;
+        if (__DEV__) console.log('[push-debug] register-result', { ok: true });
+      } else if (__DEV__) {
+        console.log('[push-debug] register-result', { ok: true, skipped: 'already-registered-in-runtime' });
+      }
       setPushPermissionBlocked(false);
       await dismissPrompt();
       return true;
-    } catch { return false; }
-  }, [dismissPrompt, session?.access_token]);
+    } catch (error) {
+      if (__DEV__) console.log('[push-debug] enablePush failed', error instanceof Error ? error.message : 'unknown');
+      return false;
+    }
+  }, [dismissPrompt, session?.access_token, session?.user.id]);
 
   const refreshPushPermission = useCallback(async () => {
     if (
@@ -146,6 +202,14 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
 
       const permission = await notifications.getPermissionsAsync();
 
+      if (__DEV__) {
+        console.log('[push-debug] refreshed-permission', {
+          status: permission.status,
+          granted: permission.granted,
+          canAskAgain: permission.canAskAgain,
+        });
+      }
+
       if (permission.status === 'granted') {
         setPushPermissionBlocked(false);
         setShouldPrompt(false);
@@ -161,30 +225,33 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
 
       setPushPermissionBlocked(false);
       setShouldPrompt(true);
-    } catch {
-      // Permission refresh is best effort.
+    } catch (error) {
+      if (__DEV__) {
+        console.log(
+          '[push-debug] refresh-permission-failed',
+          error instanceof Error ? error.message : 'unknown',
+        );
+      }
     }
   }, [enablePush, session?.access_token]);
 
   useEffect(() => { void AsyncStorage.getItem(PROMPT_DISMISSED_KEY).then((value) => setShouldPrompt(value !== '1')); }, []);
-
   useEffect(() => {
     const userId = session?.user.id;
-
+    if (__DEV__ && !authLoading) console.log('[push-debug] auth-ready', { authenticated: Boolean(userId) });
+    if (__DEV__) console.log('[push-debug] auth effect', {
+      authLoading,
+      authenticated: Boolean(userId),
+      remotePushAvailable,
+      alreadyInitializedForUser: Boolean(userId && initializedPushUserId.current === userId),
+    });
     if (!userId) {
       initializedPushUserId.current = null;
+      registeredPushIdentity.current = null;
       setPushPermissionBlocked(false);
       return;
     }
-
-    if (
-      authLoading ||
-      !remotePushAvailable ||
-      initializedPushUserId.current === userId
-    ) {
-      return;
-    }
-
+    if (authLoading || !remotePushAvailable || initializedPushUserId.current === userId) return;
     initializedPushUserId.current = userId;
 
     void loadNotificationsModule()
@@ -193,6 +260,17 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
 
         const permission =
           await notifications.getPermissionsAsync();
+
+        if (__DEV__) {
+          console.log(
+            '[push-debug] silent-permission-check',
+            {
+              status: permission.status,
+              granted: permission.granted,
+              canAskAgain: permission.canAskAgain,
+            },
+          );
+        }
 
         if (permission.status === 'granted') {
           setPushPermissionBlocked(false);
@@ -209,14 +287,17 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
         setPushPermissionBlocked(false);
         setShouldPrompt(true);
       })
-      .catch(() => undefined);
-  }, [
-    authLoading,
-    dismissPrompt,
-    enablePush,
-    session?.user.id,
-  ]);
-
+      .catch((error) => {
+        if (__DEV__) {
+          console.log(
+            '[push-debug] silent-push-sync-failed',
+            error instanceof Error
+              ? error.message
+              : 'unknown',
+          );
+        }
+      });
+  }, [authLoading, enablePush, session?.user.id]);
   useEffect(() => { void refreshUnread(); }, [refreshUnread]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') void refreshUnread(); });

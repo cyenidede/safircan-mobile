@@ -2,6 +2,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { disableSocialPushForLogout } from '@/features/social/pushDevice';
 import { getAuthErrorMessage } from './auth-errors';
 
 type AuthActionResult = { ok: true; requiresEmailVerification?: boolean } | { ok: false; message: string };
@@ -75,6 +76,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     signOut: async () => {
       if (!supabase) return { ok: false, message: configurationError };
       try {
+        if (session?.access_token) await disableSocialPushForLogout(session.access_token);
         const { error } = await supabase.auth.signOut();
         return error ? { ok: false, message: getAuthErrorMessage(error) } : { ok: true };
       } catch (error) {

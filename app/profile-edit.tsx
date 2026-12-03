@@ -2,11 +2,14 @@ import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as ImagePicker from 'expo-image-picker';
+import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -31,6 +34,7 @@ import {
   saveCustomerProfile,
   type CustomerProfile,
 } from '@/features/profile/api/customer-profile';
+import { getSocialHome, saveSocialPhoto } from '@/features/social/api';
 import { usePalette } from '@/localization';
 
 type PickerMode =
@@ -240,6 +244,12 @@ export default function ProfileEditScreen() {
   const [saving, setSaving] =
     useState(false);
 
+  const [photoUrl, setPhotoUrl] =
+    useState<string | null>(null);
+
+  const [photoSaving, setPhotoSaving] =
+    useState(false);
+
   const [picker, setPicker] =
     useState<PickerMode>(null);
 
@@ -351,6 +361,17 @@ export default function ProfileEditScreen() {
       ]);
 
       if (!active) return;
+
+      const socialResult =
+        await getSocialHome(token)
+          .catch(() => null);
+
+      if (!active) return;
+
+      setPhotoUrl(
+        socialResult?.profile?.photoUrl ??
+          null,
+      );
 
       if (birthProfile) {
         setFirstName(
@@ -482,6 +503,202 @@ export default function ProfileEditScreen() {
     );
   };
 
+
+  const choosePhoto = async () => {
+    const token =
+      session?.access_token;
+
+    const userId =
+      session?.user.id;
+
+    if (
+      !token ||
+      !userId ||
+      photoSaving
+    ) {
+      return;
+    }
+
+    const permission =
+      await ImagePicker
+        .requestMediaLibraryPermissionsAsync();
+
+    if (!permission.granted) {
+      Alert.alert(
+        'Fotoğraf İzni',
+        'Profil fotoğrafı seçebilmek için galeri izni gerekiyor.',
+      );
+      return;
+    }
+
+    const result =
+      await ImagePicker
+        .launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          allowsEditing: true,
+          aspect: [1, 1],
+          quality: 0.82,
+          base64: true,
+        });
+
+    if (result.canceled) return;
+
+    const asset = result.assets[0];
+
+    if (
+      asset.fileSize &&
+      asset.fileSize > 5 * 1024 * 1024
+    ) {
+      Alert.alert(
+        'Fotoğraf Çok Büyük',
+        'En fazla 5 MB boyutunda bir fotoğraf seç.',
+      );
+      return;
+    }
+
+    const mime =
+      asset.mimeType ??
+      'image/jpeg';
+
+    if (
+      ![
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+      ].includes(mime)
+    ) {
+      Alert.alert(
+        'Desteklenmeyen Fotoğraf',
+        'JPG, PNG veya WEBP formatında bir fotoğraf seç.',
+      );
+      return;
+    }
+
+    setPhotoSaving(true);
+
+    try {
+      const extension =
+        mime === 'image/png'
+          ? 'png'
+          : mime === 'image/webp'
+            ? 'webp'
+            : 'jpg';
+
+      const storagePath =
+        `${userId}/${randomUUID()}.${extension}`;
+
+      if (!asset.base64) {
+        throw new Error(
+          'photo-base64',
+        );
+      }
+
+      const binary =
+        atob(asset.base64);
+
+      const bytes =
+        new Uint8Array(
+          binary.length,
+        );
+
+      for (
+        let index = 0;
+        index < binary.length;
+        index += 1
+      ) {
+        bytes[index] =
+          binary.charCodeAt(index);
+      }
+
+      const supabaseUrl =
+        process.env
+          .EXPO_PUBLIC_SUPABASE_URL
+          ?.trim();
+
+      const supabaseKey =
+        process.env
+          .EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+          ?.trim();
+
+      if (
+        !supabaseUrl ||
+        !supabaseKey
+      ) {
+        throw new Error(
+          'supabase-config',
+        );
+      }
+
+      const encodedPath =
+        storagePath
+          .split('/')
+          .map((part) =>
+            encodeURIComponent(part),
+          )
+          .join('/');
+
+      const uploadResponse =
+        await fetch(
+          `${supabaseUrl}/storage/v1/object/social-profile-photos/${encodedPath}`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization:
+                `Bearer ${token}`,
+              apikey:
+                supabaseKey,
+              'Content-Type':
+                mime,
+              'x-upsert':
+                'false',
+            },
+            body:
+              bytes.buffer,
+          },
+        );
+
+      if (!uploadResponse.ok) {
+        const uploadMessage =
+          await uploadResponse
+            .text()
+            .catch(() => '');
+
+        if (__DEV__) {
+          console.log(
+            '[profile-photo-upload]',
+            uploadResponse.status,
+            uploadMessage,
+          );
+        }
+
+        throw new Error(
+          `photo-upload-${uploadResponse.status}`,
+        );
+      }
+
+      await saveSocialPhoto(
+        token,
+        storagePath,
+      );
+
+      const social =
+        await getSocialHome(
+          token,
+        );
+
+      setPhotoUrl(
+        social.profile.photoUrl ??
+          null,
+      );
+    } catch {
+      Alert.alert(
+        'Fotoğraf Kaydedilemedi',
+        'Fotoğraf şu anda kaydedilemedi. Tekrar deneyebilirsin.',
+      );
+    } finally {
+      setPhotoSaving(false);
+    }
+  };
   const save = async () => {
     const token =
       session?.access_token;
@@ -699,6 +916,102 @@ export default function ProfileEditScreen() {
         title="Kişisel Bilgiler"
         description="Temel profil ve iletişim bilgilerin.">
 
+        <View
+          style={{
+            alignItems: 'center',
+            marginBottom: 8,
+          }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Profil fotoğrafını değiştir"
+            disabled={photoSaving}
+            onPress={() =>
+              void choosePhoto()
+            }
+            style={({ pressed }) => [
+              {
+                alignItems: 'center',
+                backgroundColor:
+                  palette.sapphireSoft,
+                borderRadius: 48,
+                height: 96,
+                justifyContent:
+                  'center',
+                overflow: 'hidden',
+                position: 'relative',
+                width: 96,
+              },
+              pressed &&
+                styles.pressed,
+            ]}>
+            {photoUrl ? (
+              <Image
+                source={{
+                  uri: photoUrl,
+                }}
+                style={{
+                  height: '100%',
+                  width: '100%',
+                }}
+              />
+            ) : (
+              <Ionicons
+                color={
+                  palette.sapphire
+                }
+                name="person-outline"
+                size={38}
+              />
+            )}
+
+            <View
+              style={{
+                alignItems: 'center',
+                backgroundColor:
+                  palette.sapphire,
+                borderRadius: 16,
+                bottom: 2,
+                height: 32,
+                justifyContent:
+                  'center',
+                position: 'absolute',
+                right: 2,
+                width: 32,
+              }}>
+              {photoSaving ? (
+                <ActivityIndicator
+                  color={colors.white}
+                  size="small"
+                />
+              ) : (
+                <Ionicons
+                  color={colors.white}
+                  name="camera-outline"
+                  size={17}
+                />
+              )}
+            </View>
+          </Pressable>
+
+          <Text
+            style={{
+              color: palette.navy,
+              fontSize: 15,
+              fontWeight: '800',
+              marginTop: 9,
+            }}>
+            Profil Fotoğrafı
+          </Text>
+
+          <Text
+            style={{
+              color: palette.muted,
+              fontSize: 12,
+              marginTop: 2,
+            }}>
+            Değiştirmek için fotoğrafa dokun.
+          </Text>
+        </View>
         <Field
           label="Ad"
           value={firstName}

@@ -1,6 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import * as ImagePicker from 'expo-image-picker';
-import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import type { Href } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -22,8 +20,13 @@ import {
   type CurrentBirthInput,
 } from '@/features/astrology/birthInputStorage';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { getDailyMood, type DailyMoodCode } from '@/features/mood/api';
 import { useEntitlements } from '@/features/premium/EntitlementProvider';
-import { getSocialHome, saveSocialPhoto } from '@/features/social/api';
+import { getSocialHome } from '@/features/social/api';
+import {
+  formatUnreadBadge,
+  useSocialNotifications,
+} from '@/features/social/SocialNotificationProvider';
 import { useLocale, usePalette } from '@/localization';
 import { supabase } from '@/lib/supabase';
 
@@ -50,18 +53,42 @@ const ZODIAC_TR: Record<string, string> = {
   Pisces: 'Balık',
 };
 
+
+const MOOD_EMOJI: Record<DailyMoodCode, string> = {
+  happy: '😄',
+  in_love: '🥰',
+  cheerful: '😎',
+  excited: '🤩',
+  peaceful: '😊',
+  good: '🙂',
+  calm: '😌',
+  loving: '🤗',
+  strong: '💪',
+  energetic: '🔥',
+  thoughtful: '🤔',
+  tired: '😴',
+  neutral: '😐',
+  sad: '😔',
+  sensitive: '🥺',
+  hurt: '😢',
+  tense: '😤',
+  angry: '😡',
+  anxious: '😰',
+  confused: '🤯',
+};
 export default function ProfileScreen() {
   const { locale, messages } = useLocale();
   const palette = usePalette();
   const { loading, session, signOut, user } = useAuth();
   const { hasEntitlement, loading: entitlementLoading } = useEntitlements();
+  const { unreadCount } = useSocialNotifications();
 
   const [birthProfile, setBirthProfile] =
     useState<CurrentBirthInput | null>(null);
   const [astro, setAstro] = useState<AstroSummary | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [activeMoodCode, setActiveMoodCode] = useState<DailyMoodCode | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
-  const [photoSaving, setPhotoSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,6 +102,7 @@ export default function ProfileScreen() {
         setBirthProfile(null);
         setAstro(null);
         setPhotoUrl(null);
+        setActiveMoodCode(null);
         return;
       }
 
@@ -99,8 +127,19 @@ export default function ProfileScreen() {
           if (!active) return;
 
           setPhotoUrl(social?.profile?.photoUrl ?? null);
+
+          const moodState = await getDailyMood(
+            session.access_token,
+          ).catch(() => null);
+
+          if (!active) return;
+
+          setActiveMoodCode(
+            moodState?.active?.moodCode ?? null,
+          );
         } else {
           setPhotoUrl(null);
+          setActiveMoodCode(null);
         }
 
         if (
@@ -238,153 +277,6 @@ export default function ProfileScreen() {
       : value;
   };
 
-  const choosePhoto = async () => {
-    if (
-      !session?.access_token ||
-      !user?.id ||
-      photoSaving
-    ) {
-      return;
-    }
-
-    const permission =
-      await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-    if (!permission.granted) {
-      Alert.alert(
-        isTr ? 'Fotoğraf İzni' : 'Photo Permission',
-        isTr
-          ? 'Profil fotoğrafı seçebilmek için galeri izni gerekiyor.'
-          : 'Photo library permission is required to choose a profile photo.',
-      );
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.82,
-      base64: true,
-    });
-
-    if (result.canceled) return;
-
-    const asset = result.assets[0];
-
-    if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
-      Alert.alert(
-        isTr ? 'Fotoğraf Çok Büyük' : 'Photo Too Large',
-        isTr
-          ? 'En fazla 5 MB boyutunda bir fotoğraf seç.'
-          : 'Choose a photo smaller than 5 MB.',
-      );
-      return;
-    }
-
-    const mime = asset.mimeType ?? 'image/jpeg';
-
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) {
-      Alert.alert(
-        isTr ? 'Desteklenmeyen Fotoğraf' : 'Unsupported Photo',
-        isTr
-          ? 'JPG, PNG veya WEBP formatında bir fotoğraf seç.'
-          : 'Choose a JPG, PNG or WEBP image.',
-      );
-      return;
-    }
-
-    setPhotoSaving(true);
-
-    try {
-      const extension =
-        mime === 'image/png'
-          ? 'png'
-          : mime === 'image/webp'
-            ? 'webp'
-            : 'jpg';
-
-      const storagePath =
-        `${user.id}/${randomUUID()}.${extension}`;
-
-      if (!asset.base64) {
-        throw new Error('photo-base64');
-      }
-
-      const binary = atob(asset.base64);
-      const bytes = new Uint8Array(binary.length);
-
-      for (let index = 0; index < binary.length; index += 1) {
-        bytes[index] = binary.charCodeAt(index);
-      }
-
-      const supabaseUrl =
-        process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
-
-      const supabaseKey =
-        process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
-
-      if (!supabaseUrl || !supabaseKey) {
-        throw new Error('supabase-config');
-      }
-
-      const encodedPath = storagePath
-        .split('/')
-        .map((part) => encodeURIComponent(part))
-        .join('/');
-
-      const uploadResponse = await fetch(
-        `${supabaseUrl}/storage/v1/object/social-profile-photos/${encodedPath}`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            apikey: supabaseKey,
-            'Content-Type': mime,
-            'x-upsert': 'false',
-          },
-          body: bytes.buffer,
-        },
-      );
-
-      if (!uploadResponse.ok) {
-        const uploadMessage =
-          await uploadResponse.text().catch(() => '');
-
-        if (__DEV__) {
-          console.log(
-            '[profile-photo-upload]',
-            uploadResponse.status,
-            uploadMessage,
-          );
-        }
-
-        throw new Error(
-          `photo-upload-${uploadResponse.status}`,
-        );
-      }
-
-      await saveSocialPhoto(
-        session.access_token,
-        storagePath,
-      );
-
-      const social = await getSocialHome(
-        session.access_token,
-      );
-
-      setPhotoUrl(social.profile.photoUrl ?? null);
-    } catch {
-      Alert.alert(
-        isTr ? 'Fotoğraf Kaydedilemedi' : 'Photo Could Not Be Saved',
-        isTr
-          ? 'Fotoğraf şu anda kaydedilemedi. Tekrar deneyebilirsin.'
-          : 'The photo could not be saved right now. Please try again.',
-      );
-    } finally {
-      setPhotoSaving(false);
-    }
-  };
 
   const showPending = (label: string) => {
     Alert.alert(
@@ -428,6 +320,34 @@ export default function ProfileScreen() {
               : 'Your birth details and account'}
           </Text>
         </View>
+          <Pressable
+            accessibilityLabel={
+              isTr ? 'Bildirimler' : 'Notifications'
+            }
+            accessibilityRole="button"
+            onPress={() => router.push('/community' as Href)}
+            style={({ pressed }) => [
+              styles.notificationButton,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+              pressed && styles.pressed,
+            ]}>
+            <Ionicons
+              color={palette.sapphire}
+              name="notifications-outline"
+              size={22}
+            />
+
+            {unreadCount > 0 ? (
+              <View style={styles.notificationBadge}>
+                <Text style={styles.notificationBadgeText}>
+                  {formatUnreadBadge(unreadCount)}
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
       </View>
 
       <View
@@ -442,10 +362,9 @@ export default function ProfileScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
-              isTr ? 'Profil fotoğrafını değiştir' : 'Change profile photo'
+              isTr ? 'Bugünkü modunu seç' : "Choose today's mood"
             }
-            disabled={photoSaving}
-            onPress={() => void choosePhoto()}
+            onPress={() => router.push('/mood' as Href)}
             style={({ pressed }) => [
               styles.avatar,
               { backgroundColor: palette.sapphireSoft },
@@ -471,18 +390,11 @@ export default function ProfileScreen() {
                 styles.avatarCamera,
                 { backgroundColor: palette.sapphire },
               ]}>
-              {photoSaving ? (
-                <ActivityIndicator
-                  color={colors.white}
-                  size="small"
-                />
-              ) : (
-                <Ionicons
-                  color={colors.white}
-                  name="camera-outline"
-                  size={15}
-                />
-              )}
+              <Text style={styles.avatarMoodEmoji}>
+                {activeMoodCode
+                  ? MOOD_EMOJI[activeMoodCode]
+                  : '+'}
+              </Text>
             </View>
           </Pressable>
 
@@ -671,7 +583,7 @@ export default function ProfileScreen() {
           ]}>
           <MenuRow
             icon="checkmark-circle-outline"
-            label={isTr ? 'Safir G\u00f6revleri' : 'Safir Tasks'}
+            label={isTr ? 'Safir Görevleri' : 'Safir Tasks'}
             onPress={() => router.push('/tasks' as Href)}
           />
 
@@ -687,7 +599,7 @@ export default function ProfileScreen() {
 
           <MenuRow
             icon="person-add-outline"
-            label={isTr ? 'Arkada\u015f\u0131n\u0131 Davet Et' : 'Invite Friends'}
+            label={isTr ? 'Arkadaşını Davet Et' : 'Invite Friends'}
             onPress={() => router.push('/invite-friends' as Href)}
           />
 
@@ -937,6 +849,35 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
+  notificationButton: {
+    alignItems: 'center',
+    borderRadius: 15,
+    borderWidth: 1,
+    height: 46,
+    justifyContent: 'center',
+    position: 'relative',
+    width: 46,
+  },
+
+  notificationBadge: {
+    alignItems: 'center',
+    backgroundColor: colors.danger,
+    borderRadius: 10,
+    justifyContent: 'center',
+    minHeight: 19,
+    minWidth: 19,
+    paddingHorizontal: 4,
+    position: 'absolute',
+    right: -5,
+    top: -5,
+  },
+
+  notificationBadgeText: {
+    color: colors.white,
+    fontSize: 10,
+    fontWeight: '900',
+    lineHeight: 13,
+  },
 
   guestHeader: {
     gap: 5,
@@ -994,6 +935,13 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: 23,
     fontWeight: '900',
+  },
+
+  avatarMoodEmoji: {
+    color: colors.white,
+    fontSize: 17,
+    fontWeight: '900',
+    lineHeight: 21,
   },
 
   identityCopy: {

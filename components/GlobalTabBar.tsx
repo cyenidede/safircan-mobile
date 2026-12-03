@@ -14,7 +14,7 @@ const tabs: Tab[] = [
   { id: 'home', label: 'Profilim', href: '/', icon: 'person-circle-outline', activeIcon: 'person-circle' },
   { id: 'chart', label: 'Haritam', href: '/chart', icon: 'planet-outline', activeIcon: 'planet' },
   { id: 'ask', label: 'Sor', href: '/ask' as Href, icon: 'sparkles-outline', activeIcon: 'sparkles' },
-  { id: 'discover', label: 'KeÅŸfet', href: '/discover', icon: 'compass-outline', activeIcon: 'compass' },
+  { id: 'discover', label: 'Keşfet', href: '/discover', icon: 'compass-outline', activeIcon: 'compass' },
 ];
 
 const hiddenRoutes = new Set(['/sign-in', '/sign-up', '/rectification-success', '/rectification-upsell']);

@@ -31,8 +31,8 @@ function phaseDate(instant: string, locale: string) {
 }
 
 export function MoonCalendarExperience() {
-  const { session } = useAuth();
   const {locale,messages}=useLocale(); const palette=usePalette(); const m=messages.moonCalendar; const intlLocale=locale==='tr'?'tr-TR':'en-US';
+  const { session } = useAuth();
   const phaseLabel=(value:string)=>{const v=value.toLocaleLowerCase('tr-TR').replaceAll(' ','');if(v.includes('yeni'))return m.newMoon;if(v.includes('büyüyenhilal'))return m.waxingCrescent;if(v.includes('ilkdördün'))return m.firstQuarter;if(v.includes('büyüyenşişkin'))return m.waxingGibbous;if(v.includes('dolu'))return m.fullMoon;if(v.includes('küçülenşişkin'))return m.waningGibbous;if(v.includes('sondördün'))return m.lastQuarter;if(v.includes('küçülenhilal'))return m.waningCrescent;return value;};
   const meaningLabel=(value:string)=>{if(locale==='tr')return value;const v=value.toLocaleLowerCase('tr-TR');if(v.includes('bırakma')||v.includes('sadeleşme'))return m.releaseMeaning;if(v.includes('yeni niyet')||v.includes('başlangıç'))return m.newMeaning;if(v.includes('harekete geç')||v.includes('somutlaştır'))return m.actionMeaning;return value;};
   const [month, setMonth] = useState(currentMonth);

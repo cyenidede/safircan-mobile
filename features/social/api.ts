@@ -36,7 +36,12 @@ export function socialErrorMessage(error: unknown, fallback = 'İşlem şu anda 
   if (!(error instanceof SocialApiError)) return fallback;
   if (error.status === 401 || error.code === 'unauthorized') return 'Devam etmek için hesabına giriş yapman gerekiyor.';
   if (error.code === 'profile_incomplete' || error.code === 'profile_required' || error.code === 'handle_required') return 'Devam etmek için önce sosyal tercihlerini seçmen gerekiyor.';
-  if (error.code === 'quota_exceeded') return 'Ücretsiz mesaj hakkın doldu.';
+  if (error.code === 'quota_exceeded') return 'Ücretsiz 5 mesaj hakkın doldu.';
+  if (error.code === 'insufficient_stars') return 'Bu mesajı göndermek için yeterli Yıldızın yok.';
+  if (error.code === 'pricing_unavailable') return 'Yıldızla mesajlaşma ücreti henüz tanımlı değil.';
+  if (error.code === 'free_messages_available') return 'Önce ücretsiz mesaj hakkını kullan.';
+  if (error.code === 'subscription_active') return 'Mesajlaşma üyeliğin aktif. Yıldız kullanmana gerek yok.';
+  if (error.code === 'idempotency_conflict') return 'Bu mesaj gönderim isteği daha önce kullanılmış.';
   if (error.code === 'contact_not_allowed') return 'Güvenliğin için mesajlarda telefon, e-posta veya bağlantı paylaşamazsın.';
   if (error.code === 'age_restricted' || error.code === 'underage') return 'Bu alan henüz senin için açık değil.';
   if (error.code === 'group_not_allowed') return 'Yalnızca kendi burç grubuna katılabilirsin.';
@@ -115,6 +120,33 @@ export const getConversation = async (token: string, conversationId: string) => 
   return { ...result, messages: (Array.isArray(result.messages) ? result.messages : []).map((message) => ({ ...message, createdAt: normalizeMessageTimestamp(message.createdAt) ?? '' })) };
 };
 export const sendPrivateMessage = (token: string, conversationId: string, body: string) => socialRequest<{ success: true; messageId: string; createdAt?: string; usage: SocialUsage }>(token, '/api/social/messages', { method: 'POST', body: JSON.stringify({ conversationId, body }) });
+export const sendPaidPrivateMessage = (
+  token: string,
+  conversationId: string,
+  body: string,
+  requestId: string,
+) => socialRequest<{
+  success: true;
+  messageId: string;
+  createdAt?: string;
+  usage: SocialUsage;
+  paid: boolean;
+  starAmount?: number;
+  balance?: number;
+  idempotent?: boolean;
+}>(
+  token,
+  '/api/social/messages',
+  {
+    method: 'POST',
+    body: JSON.stringify({
+      conversationId,
+      body,
+      paymentMode: 'stars',
+      requestId,
+    }),
+  },
+);
 export const getZodiacGroup = (token: string) => socialRequest<{ success: true; group: { sign: string; displayName: string }; messages: GroupMessage[]; usage: SocialUsage }>(token, '/api/social/group');
 export const sendZodiacGroupMessage = (token: string, body: string) => socialRequest<{ success: true; messageId: string; usage: SocialUsage }>(token, '/api/social/group', { method: 'POST', body: JSON.stringify({ body }) });
 export const getBlockedUsers = (token: string) =>

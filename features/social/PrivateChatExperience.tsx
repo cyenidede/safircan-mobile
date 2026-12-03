@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,12 +10,16 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useLocale, usePalette } from '@/localization';
 import { supabase } from '@/lib/supabase';
 import { ChatComposer } from './ChatComposer';
-import { getConversation, moderateUser, normalizeRealtimePrivateMessage, sendPrivateMessage, socialErrorMessage, SocialApiError, type SocialMessage, type SocialUsage } from './api';
+import { getConversation, moderateUser, normalizeRealtimePrivateMessage, sendPaidPrivateMessage, sendPrivateMessage, socialErrorMessage, SocialApiError, type SocialMessage, type SocialUsage } from './api';
 import { SocialAccessState } from './SocialAccessState';
 import { useSocialNotifications } from './SocialNotificationProvider';
 import { formatMessageTime, normalizeMessageTimestamp } from './messageTime';
 
 type SendTiming = { startedAt: number; rendered: boolean; laidOut: boolean };
+type DeliveryMeta = {
+  mode: 'free' | 'stars';
+  requestId?: string;
+};
 
 function mergeConversationMessages(serverMessages: SocialMessage[], currentMessages: SocialMessage[]) {
   const byId = new Map(serverMessages.map((message) => [message.id, message]));
@@ -29,6 +34,7 @@ export function PrivateChatExperience() {
   const { markRead } = useSocialNotifications();
   const listRef = useRef<FlatList<SocialMessage>>(null);
   const pendingIds = useRef(new Set<string>());
+  const deliveryMeta = useRef(new Map<string, DeliveryMeta>());
   const renderedLocalIds = useRef(new Set<string>());
   const timings = useRef(new Map<string, SendTiming>());
   const realtimeTimings = useRef(new Map<string, number>());
@@ -116,29 +122,121 @@ export function PrivateChatExperience() {
 
   const deliver = useCallback(async (localId: string, body: string, startedAt: number) => {
     if (!session?.access_token || !params.conversationId) return;
+
     logTiming('network-start', startedAt);
+
+    const meta =
+      deliveryMeta.current.get(localId) ??
+      { mode: 'free' as const };
+
+    let paidRequestId = meta.requestId;
+
+    if (meta.mode === 'stars' && !paidRequestId) {
+      paidRequestId = Crypto.randomUUID();
+
+      deliveryMeta.current.set(localId, {
+        mode: 'stars',
+        requestId: paidRequestId,
+      });
+    }
+
     try {
-      const result = await sendPrivateMessage(session.access_token, params.conversationId, body);
+      const result =
+        meta.mode === 'stars'
+          ? await sendPaidPrivateMessage(
+              session.access_token,
+              params.conversationId,
+              body,
+              paidRequestId!,
+            )
+          : await sendPrivateMessage(
+              session.access_token,
+              params.conversationId,
+              body,
+            );
+
       logTiming('response', startedAt);
+
       setUsage(result.usage);
-      setMessages((items) => items.map((item) => item.id === localId ? { ...item, id: result.messageId, createdAt: normalizeMessageTimestamp(result.createdAt, item.createdAt) ?? item.createdAt, deliveryStatus: undefined } : item));
+
+      setMessages((items) =>
+        items.map((item) =>
+          item.id === localId
+            ? {
+                ...item,
+                id: result.messageId,
+                createdAt:
+                  normalizeMessageTimestamp(
+                    result.createdAt,
+                    item.createdAt,
+                  ) ?? item.createdAt,
+                deliveryStatus: undefined,
+              }
+            : item,
+        ),
+      );
+
       logTiming('reconcile', startedAt);
+
       timings.current.delete(localId);
-      if (__DEV__) console.log('[message-send] conversation-refetch skipped');
-    } catch (error) {
-      if (error instanceof SocialApiError && error.usage) setUsage(error.usage);
-      const retryable = !(error instanceof SocialApiError) || error.status >= 500;
-      if (retryable) {
-        setMessages((items) => items.map((item) => item.id === localId ? { ...item, deliveryStatus: 'failed' } : item));
-      } else {
-        setMessages((items) => items.filter((item) => item.id !== localId));
-        timings.current.delete(localId);
+      deliveryMeta.current.delete(localId);
+
+      if (__DEV__) {
+        console.log(
+          '[message-send] conversation-refetch skipped',
+        );
       }
-      if (!(error instanceof SocialApiError && error.code === 'quota_exceeded')) setFeedback(socialErrorMessage(error, m.sendError));
+    } catch (error) {
+      if (
+        error instanceof SocialApiError &&
+        error.usage
+      ) {
+        setUsage(error.usage);
+      }
+
+      const retryable =
+        !(error instanceof SocialApiError) ||
+        error.status >= 500;
+
+      if (retryable) {
+        setMessages((items) =>
+          items.map((item) =>
+            item.id === localId
+              ? {
+                  ...item,
+                  deliveryStatus: 'failed',
+                }
+              : item,
+          ),
+        );
+      } else {
+        setMessages((items) =>
+          items.filter(
+            (item) => item.id !== localId,
+          ),
+        );
+
+        timings.current.delete(localId);
+        deliveryMeta.current.delete(localId);
+      }
+
+      if (
+        !(
+          error instanceof SocialApiError &&
+          error.code === 'quota_exceeded'
+        )
+      ) {
+        setFeedback(
+          socialErrorMessage(
+            error,
+            m.sendError,
+          ),
+        );
+      }
     } finally {
       pendingIds.current.delete(localId);
     }
-  }, [logTiming, params.conversationId, session?.access_token]);
+  }, [logTiming, m.sendError, params.conversationId, session?.access_token]);
 
   const scheduleDelivery = useCallback((localId: string, body: string, startedAt: number) => {
     requestAnimationFrame(() => {
@@ -147,7 +245,7 @@ export function PrivateChatExperience() {
     });
   }, [deliver, logTiming]);
 
-  const send = (body: string) => {
+  const send = (body: string, paymentMode: 'free' | 'stars' = 'free') => {
     const startedAt = performance.now();
     logTiming('press', startedAt);
     setFeedback('');

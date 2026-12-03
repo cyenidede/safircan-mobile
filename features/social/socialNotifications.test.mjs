@@ -35,7 +35,8 @@ test('question push reuses foreground refresh and common tap and cold-start list
   assert.match(provider, /addNotificationReceivedListener\(\(\) => \{ void refreshUnread\(\); \}\)/);
   assert.match(provider, /addNotificationResponseReceivedListener\(openResponse\)/);
   assert.match(provider, /getLastNotificationResponseAsync\(\)/);
-  assert.match(provider, /safeNotificationRoute\(response\.notification\.request\.content\.data\)/);
+  assert.match(provider, /const data = response\.notification\.request\.content\.data/);
+  assert.match(provider, /safeNotificationRoute\(data\)/);
 });
 
 test('opening soulmate and private chat marks server notifications read', () => {
@@ -52,26 +53,108 @@ test('server count refreshes on foreground without prompting from social center'
 test('Expo Go skips the lazily loaded remote notification module', () => {
   assert.doesNotMatch(provider, /^import .*['"]expo-notifications['"];?$/m);
   assert.match(runtime, /ExecutionEnvironment\.StoreClient/);
-  assert.match(runtime, /if \(!remotePushAvailable\) return null/);
+  assert.match(runtime, /if \(!remotePushAvailable\) \{[\s\S]*?return null;[\s\S]*?\}/);
   assert.match(runtime, /await import\('expo-notifications'\)/);
   assert.match(provider, /if \(!remotePushAvailable\) return/);
   assert.match(provider, /getUnreadSocialNotificationCount/);
+});
+
+test('authenticated native builds silently sync only already granted push permission', () => {
+  assert.match(provider, /loading: authLoading/);
+  assert.match(provider, /initializedPushUserId\.current === userId/);
+  assert.match(provider, /if \(authLoading \|\| !remotePushAvailable/);
+
+  const authEffect =
+    provider.match(
+      /useEffect\(\(\) => \{\s*const userId = session\?\.user\.id;[\s\S]*?\}, \[authLoading, enablePush, session\?\.user\.id\]\);/,
+    )?.[0] ?? '';
+
+  assert.match(authEffect, /getPermissionsAsync\(\)/);
+  assert.match(authEffect, /permission\.status === 'granted'/);
+  assert.match(authEffect, /await enablePush\(\)/);
+  assert.doesNotMatch(authEffect, /requestPermissionsAsync\(\)/);
+});
+
+test('notification settings owns the user initiated push permission CTA', () => {
+  assert.match(notificationSettings, /useSocialNotifications/);
+  assert.match(
+    notificationSettings,
+    /\(shouldPrompt \|\| pushPermissionBlocked\) && remotePushAvailable/,
+  );
+  assert.match(notificationSettings, /await enablePush\(\)/);
+
+  assert.match(
+    provider,
+    /permission\.status !== 'granted' &&[\s\S]*?permission\.canAskAgain !== false/,
+  );
+  assert.match(
+    provider,
+    /permission = await notifications\.requestPermissionsAsync\(\)/,
+  );
+});
+
+test('blocked push permission opens system settings and refreshes after returning', () => {
+  assert.match(provider, /pushPermissionBlocked/);
+  assert.match(
+    provider,
+    /const refreshPushPermission = useCallback\(async \(\) => \{/,
+  );
+  assert.match(
+    provider,
+    /permission\.canAskAgain === false[\s\S]*?setPushPermissionBlocked\(true\)/,
+  );
+
+  assert.match(notificationSettings, /Linking\.openSettings\(\)/);
+  assert.match(notificationSettings, /Ayarlardan Aç/);
+  assert.match(
+    notificationSettings,
+    /if \(pushPermissionBlocked\) \{[\s\S]*?openNotificationSettings\(\)/,
+  );
+  assert.match(
+    notificationSettings,
+    /useFocusEffect\([\s\S]*?refreshPushPermission\(\)/,
+  );
+});
+
+test('Android notification channel precedes permission and granted sessions register safely', () => {
+  const channelIndex = provider.indexOf("setNotificationChannelAsync('default'");
+  const permissionIndex = provider.indexOf('getPermissionsAsync()');
+  assert.ok(channelIndex >= 0 && channelIndex < permissionIndex);
+  assert.match(provider, /getExpoPushTokenAsync\(\{ projectId: easProjectId \}\)/);
+  assert.match(provider, /registrationIdentity = `\$\{session\.user\.id\}:\$\{token\.data\}`/);
+  assert.match(provider, /registeredPushIdentity\.current !== registrationIdentity/);
+  assert.match(provider, /registerSocialPushToken\(session\.access_token/);
+});
+
+test('logout resets registration ownership while denied push remains recoverable', () => {
+  assert.match(provider, /if \(!userId\)/);
+  assert.match(provider, /registeredPushIdentity\.current = null/);
+  assert.match(provider, /setPushPermissionBlocked\(false\)/);
+
+  assert.match(
+    provider,
+    /if \(permission\.canAskAgain === false\) \{[\s\S]*?setPushPermissionBlocked\(true\);[\s\S]*?await dismissPrompt\(\);[\s\S]*?\} else \{[\s\S]*?setPushPermissionBlocked\(false\);[\s\S]*?setShouldPrompt\(true\);[\s\S]*?\}/,
+  );
 });
 
 test('community renders safe server notification rows without marking them read', () => {
   assert.match(community, /SocialNotificationsPanel/);
   assert.match(community, /refreshUnread/);
   assert.doesNotMatch(community, /markRead\(/);
-  assert.match(panel, /Yeni mesaj/);
-  assert.match(panel, /Yeni güçlü eşleşme/);
-  assert.match(panel, /Henüz yeni bildirimin yok/);
+  assert.match(panel, /m\.newMessage/);
+  assert.match(panel, /m\.newMatch/);
+  assert.match(panel, /m\.noNotifications/);
   assert.doesNotMatch(panel, /message\.body|senderUserId|actor_user_id|recipient_user_id/);
 });
 
-test('notification rows route to the related screen and never mark read on press', () => {
-  assert.match(panel, /pathname: '\/private-chat'/);
+test('notification rows route safely while only mood is marked read on press', () => {
+  assert.match(panel, /pathname:\s*'\/private-chat'/);
   assert.match(panel, /router\.push\('\/soulmate'/);
-  assert.doesNotMatch(panel, /markSocialNotificationsRead|markRead/);
+  assert.doesNotMatch(panel, /markSocialNotificationsRead/);
+  assert.match(
+    panel,
+    /if \(isMood\) \{[\s\S]*?void markRead\([\s\S]*?'daily_mood_expired'/,
+  );
 });
 
 test('question detail marks only its matching answered notification without blocking rendering', () => {
@@ -81,111 +164,4 @@ test('question detail marks only its matching answered notification without bloc
   assert.doesNotMatch(detail, /await markRead\('question_answered'/);
   assert.match(provider, /matchesNotificationRead\(item, type, entityId\)/);
   assert.match(provider, /applyCount\(result\.unreadCount\)/);
-});
-test('authenticated native builds silently sync only already granted push permission', () => {
-  const authEffect =
-    provider.match(
-      /useEffect\(\(\) => \{\s*const userId = session\?\.user\.id;[\s\S]*?\}, \[\s*authLoading,\s*dismissPrompt,\s*enablePush,\s*session\?\.user\.id,\s*\]\);/,
-    )?.[0] ?? '';
-
-  assert.match(
-    authEffect,
-    /getPermissionsAsync\(\)/,
-  );
-
-  assert.match(
-    authEffect,
-    /permission\.status === 'granted'/,
-  );
-
-  assert.match(
-    authEffect,
-    /await enablePush\(\)/,
-  );
-
-  assert.doesNotMatch(
-    authEffect,
-    /requestPermissionsAsync\(\)/,
-  );
-});
-
-test('notification settings owns the user initiated push permission CTA', () => {
-  assert.match(
-    notificationSettings,
-    /useSocialNotifications/,
-  );
-
-  assert.match(
-    notificationSettings,
-    /\(shouldPrompt \|\| pushPermissionBlocked\) && remotePushAvailable/,
-  );
-
-  assert.match(
-    notificationSettings,
-    /await enablePush\(\)/,
-  );
-
-  assert.match(
-    provider,
-    /permission\.status !== 'granted' &&[\s\S]*?permission\.canAskAgain !== false/,
-  );
-
-  assert.match(
-    provider,
-    /requestPermissionsAsync\(\)/,
-  );
-});
-
-test('blocked push permission opens system settings and refreshes after returning', () => {
-  assert.match(
-    provider,
-    /pushPermissionBlocked/,
-  );
-
-  assert.match(
-    provider,
-    /const refreshPushPermission = useCallback\(async \(\) => \{/,
-  );
-
-  assert.match(
-    provider,
-    /permission\.canAskAgain === false[\s\S]*?setPushPermissionBlocked\(true\)/,
-  );
-
-  assert.match(
-    notificationSettings,
-    /Linking\.openSettings\(\)/,
-  );
-
-  assert.match(
-    notificationSettings,
-    /Ayarlardan Aç/,
-  );
-
-  assert.match(
-    notificationSettings,
-    /if \(pushPermissionBlocked\) \{[\s\S]*?openNotificationSettings\(\)/,
-  );
-
-  assert.match(
-    notificationSettings,
-    /useFocusEffect\([\s\S]*?refreshPushPermission\(\)/,
-  );
-});
-
-test('push denial remains recoverable until the operating system blocks asking again', () => {
-  assert.match(
-    provider,
-    /permission\.canAskAgain !== false/,
-  );
-
-  assert.match(
-    provider,
-    /permission\.canAskAgain === false[\s\S]*?setPushPermissionBlocked\(true\)[\s\S]*?await dismissPrompt\(\)/,
-  );
-
-  assert.match(
-    provider,
-    /setPushPermissionBlocked\(false\)[\s\S]*?setShouldPrompt\(true\)/,
-  );
 });

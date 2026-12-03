@@ -8,6 +8,7 @@ import { colors } from '@/constants/theme';
 import { PREMIUM_PRODUCTS } from '@/constants/products';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getAstrologyEducation } from '@/features/education/api';
+import { useIAP } from '@/features/iap';
 import { useLocale, usePalette } from '@/localization';
 
 export default function DiscoverScreen() {
@@ -15,6 +16,8 @@ export default function DiscoverScreen() {
   const palette = usePalette();
   const m = messages.discover;
   const { session } = useAuth();
+  const { displayPrice } = useIAP();
+  const synastryPrice = displayPrice('synastry');
 
   const [educationCompleted, setEducationCompleted] =
     useState(false);
@@ -47,6 +50,7 @@ export default function DiscoverScreen() {
       };
     }, [session?.access_token]),
   );
+
   const topics = [
     {
       id: 'astrology-education',
@@ -64,7 +68,16 @@ export default function DiscoverScreen() {
     { id: 'moon', title: m.moon, route: '/moon-sign' as Href },
     { id: 'venus', title: m.venus, route: '/venus-sign' as Href },
     { id: 'compatibility', title: m.compatibility, route: '/zodiac-compatibility' as Href },
-    { id: 'synastry', title: m.synastry, meta: `${m.premium} · ${PREMIUM_PRODUCTS.synastry.prototypePrice}`, route: '/synastry' as Href },
+    ...(PREMIUM_PRODUCTS.synastry.appStoreProductId
+      ? [{
+          id: 'synastry',
+          title: m.synastry,
+          meta: synastryPrice
+            ? `${m.premium} · ${synastryPrice}`
+            : m.premium,
+          route: '/synastry' as Href,
+        }]
+      : []),
     { id: 'transits', title: m.transits, route: '/daily-transits' as Href },
     { id: 'moon-calendar', title: m.moonCalendar, route: '/moon-calendar' as Href },
     { id: 'professional-astrology', title: messages.professionalAstrology.title, meta: `${m.premium} · PRO`, route: '/professional-astrology' as Href },
