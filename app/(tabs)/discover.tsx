@@ -64,6 +64,16 @@ export default function DiscoverScreen() {
           : 'Free \u00b7 6 levels \u00b7 220 Stars',
       route: '/astrology-education' as Href,
     },
+    {
+      id: 'future-notes',
+      title: locale === 'tr'
+        ? 'Kendine Not Bırak'
+        : 'Leave Yourself a Note',
+      meta: locale === 'tr'
+        ? 'Gelecekteki kendine bir not gönder'
+        : 'Send a note to your future self',
+      route: '/future-notes' as Href,
+    },
     { id: 'ascendant', title: m.ascendant, route: '/rising-sign' as Href },
     { id: 'moon', title: m.moon, route: '/moon-sign' as Href },
     { id: 'venus', title: m.venus, route: '/venus-sign' as Href },

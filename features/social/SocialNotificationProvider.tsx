@@ -47,6 +47,25 @@ export function safeNotificationRoute(data: Record<string, unknown> | undefined)
   if (data.type === 'soulmate_match' || data.route === '/soulmate') return '/soulmate' as Href;
   if (data.type === 'daily_mood_expired' || data.route === '/mood') return '/mood' as Href;
   if (data.type === 'birthday' || data.route === '/profile') return '/profile' as Href;
+
+  if (
+    data.type === 'future_self_note'
+    || data.route === '/future-notes'
+  ) {
+    if (
+      typeof data.noteId === 'string'
+      && data.noteId
+    ) {
+      return {
+        pathname: '/future-notes',
+        params: {
+          noteId: data.noteId,
+        },
+      } as Href;
+    }
+
+    return '/future-notes' as Href;
+  }
   if ((data.type === 'private_message' || data.route === '/private-chat') && typeof data.conversationId === 'string') {
     return { pathname: '/private-chat', params: { conversationId: data.conversationId } } as Href;
   }
