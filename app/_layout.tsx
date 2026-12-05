@@ -47,6 +47,8 @@ function AppShell() {
       name="future-notes"
       options={{ headerShown: false }}
     />
+    <Stack.Screen name="leaderboard" options={{ headerShown: false }} />
+    <Stack.Screen name="leaderboard-rules" options={{ headerShown: false }} />
     <Stack.Screen name="astrology-education" options={{ title: locale === 'tr' ? 'Temel Astroloji E\u011fitimi' : 'Basic Astrology Course', ...authHeader }} />
     <Stack.Screen name="astrology-lesson" options={{ title: locale === 'tr' ? 'Astroloji E\u011fitimi' : 'Astrology Course', ...authHeader }} />
       <Stack.Screen
@@ -74,9 +76,9 @@ function AppShell() {
     <Stack.Screen name="questions/index" options={{ title: messages.routes.questions, ...authHeader }} />
     <Stack.Screen name="questions/[id]" options={{ title: messages.routes.questionDetail, ...authHeader }} />
     <Stack.Screen name="community" options={{ title: 'SafirCan', ...authHeader }} />
-    <Stack.Screen name="soulmate" options={{ title: 'Ruh Eşi', ...authHeader }} />
-    <Stack.Screen name="private-chat" options={{ title: 'Özel Mesajlaşma', ...authHeader }} />
-    <Stack.Screen name="zodiac-group" options={{ title: 'Burç Grubu', ...authHeader }} />
+    <Stack.Screen name="soulmate" options={{ title: 'Ruh EÃ…Å¸i', ...authHeader }} />
+    <Stack.Screen name="private-chat" options={{ title: 'Ãƒâ€“zel MesajlaÃ…Å¸ma', ...authHeader }} />
+    <Stack.Screen name="zodiac-group" options={{ title: 'BurÃƒÂ§ Grubu', ...authHeader }} />
     <Stack.Screen name="social-profile" options={{ title: 'Sosyal Profil', ...authHeader }} />
     {__DEV__ ? <Stack.Screen name="premium-preview" options={{ title: messages.premiumPreview.preview, ...authHeader }} /> : null}
     <Stack.Screen name="premium" options={{ title: messages.routes.premium, ...authHeader }} />
@@ -96,8 +98,8 @@ function AppShell() {
     <Stack.Screen name="notification-settings" options={{ title: locale === 'tr' ? 'Bildirim Ayarlar\u0131' : 'Notification Settings', ...authHeader }} />
     <Stack.Screen name="invite-friends" options={{ title: locale === 'tr' ? 'Arkada\u015f\u0131n\u0131 Davet Et' : 'Invite Friends', ...authHeader }} />
     <Stack.Screen name="blocked-users" options={{ title: locale === 'tr' ? 'Engellediklerim' : 'Blocked Users', ...authHeader }} />
-    <Stack.Screen name="purchase-history" options={{ title: locale === 'tr' ? 'Satın Alma Geçmişi' : 'Purchase History', ...authHeader }} />
-    <Stack.Screen name="premium-membership" options={{ title: locale === 'tr' ? 'Premium Üyeliğim' : 'My Premium Membership', ...authHeader }} />
+    <Stack.Screen name="purchase-history" options={{ title: locale === 'tr' ? 'SatÃ„Â±n Alma GeÃƒÂ§miÃ…Å¸i' : 'Purchase History', ...authHeader }} />
+    <Stack.Screen name="premium-membership" options={{ title: locale === 'tr' ? 'Premium ÃƒÅ“yeliÃ„Å¸im' : 'My Premium Membership', ...authHeader }} />
     <Stack.Screen name="settings" options={{ headerShown: false }} />
     <Stack.Screen name="legal/[document]" options={{ headerShown: false }} />
     <Stack.Screen name="account/deletion" options={{ headerShown: false }} />

@@ -65,6 +65,16 @@ export default function DiscoverScreen() {
       route: '/astrology-education' as Href,
     },
     {
+      id: 'leaderboard',
+      title: locale === 'tr'
+        ? 'Ayın Liderleri 🏆'
+        : 'Leaders of the Month 🏆',
+      meta: locale === 'tr'
+        ? "Görevleri tamamla, puanını arttır\nve ilk 3'e gir"
+        : 'Complete tasks, earn points and reach the top 3',
+      route: '/leaderboard' as Href,
+    },
+    {
       id: 'future-notes',
       title: locale === 'tr'
         ? 'Kendine Not Bırak'
