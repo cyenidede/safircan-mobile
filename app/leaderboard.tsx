@@ -498,7 +498,7 @@ export default function LeaderboardScreen() {
 
                       <Text
                         numberOfLines={
-                          1
+                          2
                         }
                         style={[
                           styles.podiumName,
