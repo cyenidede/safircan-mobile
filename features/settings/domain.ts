@@ -10,6 +10,7 @@ export type NotificationPreferenceKey =
   | 'notificationSoulmate'
   | 'notificationSky'
   | 'notificationTasksStars'
+  | 'notificationLeaderboard'
   | 'notificationAccountPremium';
 
 export type UserPreferences = {
@@ -25,6 +26,7 @@ export type UserPreferences = {
   notificationSoulmate: boolean;
   notificationSky: boolean;
   notificationTasksStars: boolean;
+  notificationLeaderboard: boolean;
   notificationAccountPremium: boolean;
   accountStatus: AccountStatus;
 };
@@ -42,6 +44,7 @@ export const defaultUserPreferences: UserPreferences = {
   notificationSoulmate: true,
   notificationSky: true,
   notificationTasksStars: true,
+  notificationLeaderboard: true,
   notificationAccountPremium: true,
   accountStatus: 'active',
 };
@@ -67,6 +70,7 @@ export type PreferencesApiRow = {
   notification_soulmate: unknown;
   notification_sky: unknown;
   notification_tasks_stars: unknown;
+  notification_leaderboard: unknown;
   notification_account_premium: unknown;
   account_status: string;
 };
@@ -91,6 +95,7 @@ export function deserializePreferences(row: PreferencesApiRow): UserPreferences 
     typeof row.notification_soulmate !== 'boolean' ||
     typeof row.notification_sky !== 'boolean' ||
     typeof row.notification_tasks_stars !== 'boolean' ||
+    typeof row.notification_leaderboard !== 'boolean' ||
     typeof row.notification_account_premium !== 'boolean'
   ) {
     return null;
@@ -110,6 +115,7 @@ export function deserializePreferences(row: PreferencesApiRow): UserPreferences 
     notificationSoulmate: row.notification_soulmate,
     notificationSky: row.notification_sky,
     notificationTasksStars: row.notification_tasks_stars,
+    notificationLeaderboard: row.notification_leaderboard,
     notificationAccountPremium: row.notification_account_premium,
     accountStatus: row.account_status,
   };
@@ -129,6 +135,7 @@ export function serializePreferences(preferences: UserPreferences) {
     notification_soulmate: preferences.notificationSoulmate,
     notification_sky: preferences.notificationSky,
     notification_tasks_stars: preferences.notificationTasksStars,
+    notification_leaderboard: preferences.notificationLeaderboard,
     notification_account_premium: preferences.notificationAccountPremium,
   };
 }

@@ -118,6 +118,10 @@ function readCachedPreferences(raw: string | null): UserPreferences | null {
         typeof value.notificationTasksStars === 'boolean'
           ? value.notificationTasksStars
           : true,
+      notificationLeaderboard:
+        typeof value.notificationLeaderboard === 'boolean'
+          ? value.notificationLeaderboard
+          : true,
       notificationAccountPremium:
         typeof value.notificationAccountPremium === 'boolean'
           ? value.notificationAccountPremium

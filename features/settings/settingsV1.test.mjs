@@ -24,9 +24,9 @@ test('settings deserialization validates locale source, theme, booleans and acco
 });
 
 test('settings serialization and deserialization preserve the writable snapshot only', () => {
-  const domainValue = { preferredLocale: 'en', localeSource: 'manual', theme: 'dark', hideLastName: true, autoAcceptGroupInvites: false, accountStatus: 'suspended' };
+  const domainValue = { preferredLocale: 'en', localeSource: 'manual', preferredTimezone: 'Europe/Istanbul', timezoneSource: 'manual', theme: 'dark', hideLastName: true, autoAcceptGroupInvites: false, notificationAll: true, notificationMessages: true, notificationSoulmate: false, notificationSky: true, notificationTasksStars: true, notificationLeaderboard: false, notificationAccountPremium: true, accountStatus: 'suspended' };
   assert.deepEqual(serializePreferences(domainValue), {
-    preferred_locale: 'en', locale_source: 'manual', theme: 'dark', hide_last_name: true, auto_accept_group_invites: false,
+    preferred_locale: 'en', locale_source: 'manual', preferred_timezone: 'Europe/Istanbul', timezone_source: 'manual', theme: 'dark', hide_last_name: true, auto_accept_group_invites: false, notification_all: true, notification_messages: true, notification_soulmate: false, notification_sky: true, notification_tasks_stars: true, notification_leaderboard: false, notification_account_premium: true,
   });
   assert.deepEqual(deserializePreferences({ ...serializePreferences(domainValue), account_status: 'suspended' }), domainValue);
   assert.equal(deserializePreferences({ ...serializePreferences(domainValue), theme: 'invalid', account_status: 'active' }), null);

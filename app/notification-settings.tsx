@@ -489,6 +489,31 @@ export default function NotificationSettingsScreen() {
             }
             label={
               isTr
+                ? 'Liderlik Sıralaması'
+                : 'Leaderboard'
+            }
+            onChange={(value) =>
+              setPreference(
+                'notificationLeaderboard',
+                value,
+              )
+            }
+            palette={palette}
+            value={
+              preferences.notificationAll &&
+              preferences.notificationLeaderboard
+            }
+          />
+
+          <Divider palette={palette} />
+
+          <NotificationToggle
+            disabled={
+              disabled ||
+              !preferences.notificationAll
+            }
+            label={
+              isTr
                 ? 'Hesap ve Premium'
                 : 'Account and Premium'
             }
