@@ -63,6 +63,7 @@ type Value = UserPreferences & {
   setTheme: (value: ThemePreference) => Promise<boolean>;
   setHideLastName: (value: boolean) => Promise<boolean>;
   setAutoAcceptGroupInvites: (value: boolean) => Promise<boolean>;
+  setLeaderboardPublic: (value: boolean) => Promise<boolean>;
   setNotificationPreference: (
     key: NotificationPreferenceKey,
     value: boolean,
@@ -98,6 +99,10 @@ function readCachedPreferences(raw: string | null): UserPreferences | null {
       theme: value.theme,
       hideLastName: value.hideLastName,
       autoAcceptGroupInvites: value.autoAcceptGroupInvites,
+      leaderboardPublic:
+        typeof value.leaderboardPublic === 'boolean'
+          ? value.leaderboardPublic
+          : true,
       notificationAll:
         typeof value.notificationAll === 'boolean'
           ? value.notificationAll
@@ -289,6 +294,7 @@ export function LocaleProvider({ children }: PropsWithChildren) {
     setTheme: (theme) => persist((current) => ({ ...current, theme })),
     setHideLastName: (hideLastName) => persist((current) => ({ ...current, hideLastName })),
     setAutoAcceptGroupInvites: (autoAcceptGroupInvites) => persist((current) => ({ ...current, autoAcceptGroupInvites })),
+    setLeaderboardPublic: (leaderboardPublic) => persist((current) => ({ ...current, leaderboardPublic })),
     setNotificationPreference: (key, value) =>
       persist((current) => ({
         ...current,

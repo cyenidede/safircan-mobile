@@ -21,6 +21,7 @@ export type UserPreferences = {
   theme: ThemePreference;
   hideLastName: boolean;
   autoAcceptGroupInvites: boolean;
+  leaderboardPublic: boolean;
   notificationAll: boolean;
   notificationMessages: boolean;
   notificationSoulmate: boolean;
@@ -39,6 +40,7 @@ export const defaultUserPreferences: UserPreferences = {
   theme: 'system',
   hideLastName: false,
   autoAcceptGroupInvites: false,
+  leaderboardPublic: true,
   notificationAll: true,
   notificationMessages: true,
   notificationSoulmate: true,
@@ -65,6 +67,7 @@ export type PreferencesApiRow = {
   theme: string;
   hide_last_name: unknown;
   auto_accept_group_invites: unknown;
+  leaderboard_public: unknown;
   notification_all: unknown;
   notification_messages: unknown;
   notification_soulmate: unknown;
@@ -87,7 +90,7 @@ export function deserializePreferences(row: PreferencesApiRow): UserPreferences 
   if (row.timezone_source !== 'system' && row.timezone_source !== 'manual') return null;
   if (row.timezone_source === 'manual' && !preferredTimezone) return null;
   if (row.theme !== 'system' && row.theme !== 'light' && row.theme !== 'dark') return null;
-  if (typeof row.hide_last_name !== 'boolean' || typeof row.auto_accept_group_invites !== 'boolean') return null;
+  if (typeof row.hide_last_name !== 'boolean' || typeof row.auto_accept_group_invites !== 'boolean' || typeof row.leaderboard_public !== 'boolean') return null;
 
   if (
     typeof row.notification_all !== 'boolean' ||
@@ -110,6 +113,7 @@ export function deserializePreferences(row: PreferencesApiRow): UserPreferences 
     theme: row.theme,
     hideLastName: row.hide_last_name,
     autoAcceptGroupInvites: row.auto_accept_group_invites,
+    leaderboardPublic: row.leaderboard_public,
     notificationAll: row.notification_all,
     notificationMessages: row.notification_messages,
     notificationSoulmate: row.notification_soulmate,
@@ -130,6 +134,7 @@ export function serializePreferences(preferences: UserPreferences) {
     theme: preferences.theme,
     hide_last_name: preferences.hideLastName,
     auto_accept_group_invites: preferences.autoAcceptGroupInvites,
+    leaderboard_public: preferences.leaderboardPublic,
     notification_all: preferences.notificationAll,
     notification_messages: preferences.notificationMessages,
     notification_soulmate: preferences.notificationSoulmate,

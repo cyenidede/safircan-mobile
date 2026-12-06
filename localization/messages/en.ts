@@ -66,7 +66,7 @@ export default {
     title: 'Settings', description: 'Manage your app experience and privacy preferences.', back: 'Back', close: 'Close',
     appearance: 'Appearance', theme: 'Theme', language: 'Language', appLanguage: 'App language', privacy: 'Privacy', account: 'Account', legal: 'Legal',
     system: 'System', light: 'Light', dark: 'Dark', systemLanguage: 'System language', turkish: 'Türkçe', english: 'English', chooseTheme: 'Choose theme', chooseLanguage: 'Choose app language',
-    hideLastName: 'Hide my last name', autoAcceptGroupInvites: 'Automatically accept group invitations',
+    hideLastName: 'Hide my last name', leaderboardPublic: 'Show my name and photo on the leaderboard', autoAcceptGroupInvites: 'Automatically accept group invitations',
     accountStatus: 'Account status', active: 'Active', suspended: 'Suspended', deletion_pending: 'Deletion pending',
     privacyPolicy: 'Privacy Policy', terms: 'Terms of Use', kvkk: 'Privacy Notice (KVKK)',
     saving: 'Saving your preference…', loadError: 'Your settings could not be loaded.', saveError: 'Your preference could not be saved. Your previous setting was kept.',

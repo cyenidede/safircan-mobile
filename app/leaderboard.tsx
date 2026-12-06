@@ -460,7 +460,7 @@ export default function LeaderboardScreen() {
                   return (
                     <View
                       key={
-                        entry.userId
+                        entry.rank
                       }
                       style={[
                         styles.podiumItem,
@@ -680,7 +680,7 @@ export default function LeaderboardScreen() {
                 (entry) => (
                   <View
                     key={
-                      entry.userId
+                      entry.rank
                     }
                     style={[
                       styles.row,

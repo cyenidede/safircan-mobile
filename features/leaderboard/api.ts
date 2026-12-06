@@ -2,7 +2,6 @@ import { API_BASE_URL } from '@/lib/api';
 
 export type LeaderboardEntry = {
   rank: number;
-  userId: string;
   displayName: string;
   avatarUrl: string | null;
   points: number;
@@ -59,7 +58,6 @@ function normalizeEntry(
   }
 
   if (
-    typeof value.userId !== 'string' ||
     typeof value.displayName !== 'string'
   ) {
     throw new Error(
@@ -77,7 +75,6 @@ function normalizeEntry(
 
   return {
     rank,
-    userId: value.userId,
     displayName: value.displayName,
     avatarUrl:
       typeof value.avatarUrl === 'string'

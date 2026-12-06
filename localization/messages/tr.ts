@@ -66,7 +66,7 @@ export default {
     title: 'Ayarlar', description: 'Uygulama deneyimini ve gizlilik tercihlerini yönet.', back: 'Geri', close: 'Kapat',
     appearance: 'Görünüm', theme: 'Tema', language: 'Dil', appLanguage: 'Uygulama dili', privacy: 'Gizlilik', account: 'Hesap', legal: 'Yasal',
     system: 'Sistem', light: 'Aydınlık', dark: 'Karanlık', systemLanguage: 'Sistem dili', turkish: 'Türkçe', english: 'English', chooseTheme: 'Tema seç', chooseLanguage: 'Uygulama dilini seç',
-    hideLastName: 'Soyadımı gizle', autoAcceptGroupInvites: 'Grup davetlerini otomatik kabul et',
+    hideLastName: 'Soyadımı gizle', leaderboardPublic: 'Liderlik tablosunda adımı ve fotoğrafımı göster', autoAcceptGroupInvites: 'Grup davetlerini otomatik kabul et',
     accountStatus: 'Hesap durumu', active: 'Aktif', suspended: 'Askıya alınmış', deletion_pending: 'Silme bekliyor',
     privacyPolicy: 'Gizlilik Politikası', terms: 'Kullanım Koşulları', kvkk: 'KVKK / Aydınlatma Metni',
     saving: 'Tercihin kaydediliyor…', loadError: 'Ayarların şu anda yüklenemedi.', saveError: 'Tercihin kaydedilemedi. Önceki ayarın korundu.',
