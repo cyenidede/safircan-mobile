@@ -22,6 +22,7 @@ test('badge is hidden at zero and capped at 99+', () => {
 test('approved notification types deep-link only to their own screens', () => {
   assert.match(provider, /soulmate_match[^\n]+\/soulmate/);
   assert.match(provider, /private_message[^\n]+\/private-chat/);
+  assert.match(provider, /leaderboard_winner[^\n]+leaderboard_daily_rank[^\n]+\/leaderboard/);
 });
 
 test('question answered push accepts only a safe question id and routes to detail', () => {
