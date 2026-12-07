@@ -86,9 +86,14 @@ export default function AstrologyEducationScreen() {
     educationState?.completedLevelCount ??
     0;
 
+  const freeLevels = educationState?.freeLevels ?? 6;
+  const premiumAccess = educationState?.premiumAccess ?? false;
+  const completedFreeLevelCount =
+    Math.min(completedLevelCount, freeLevels);
+
   const courseCompleted =
-    completedLevelCount >=
-    ASTROLOGY_EDUCATION_LEVELS.length;
+    completedFreeLevelCount >=
+    freeLevels;
 
   const unlockedThrough =
     educationState?.unlockedThrough ??
@@ -184,8 +189,8 @@ export default function AstrologyEducationScreen() {
 
             <View style={styles.progressValueRow}>
               <Text style={styles.progressValue}>
-                {completedLevelCount} /{' '}
-                {ASTROLOGY_EDUCATION_LEVELS.length}
+                {completedFreeLevelCount} /{' '}
+                {freeLevels}
               </Text>
 
               {loading ? (
@@ -210,8 +215,8 @@ export default function AstrologyEducationScreen() {
               styles.progressFill,
               {
                 width: `${
-                  (completedLevelCount /
-                    ASTROLOGY_EDUCATION_LEVELS.length) *
+                  (completedFreeLevelCount /
+                    freeLevels) *
                   100
                 }%`,
               },
@@ -339,7 +344,15 @@ export default function AstrologyEducationScreen() {
       <View style={styles.levelList}>
         {ASTROLOGY_EDUCATION_LEVELS.map(
           (level) => {
+            const isPremiumLevel =
+              level.id > freeLevels;
+
+            const premiumLocked =
+              isPremiumLevel &&
+              !premiumAccess;
+
             const unlocked =
+              !premiumLocked &&
               level.id <=
               unlockedThrough;
 
@@ -370,7 +383,19 @@ export default function AstrologyEducationScreen() {
                               ? '/astrology-level-five'
                               : level.id === 6
                                 ? '/astrology-level-six'
-                                : `/astrology-lesson?level=${level.id}`
+                                : level.id === 7
+                                  ? '/astrology-level-seven'
+                                  : level.id === 8
+                                    ? '/astrology-level-eight'
+                                    : level.id === 9
+                                      ? '/astrology-level-nine'
+                                      : level.id === 10
+                                        ? '/astrology-level-ten'
+                                        : level.id === 11
+                                          ? '/astrology-level-eleven'
+                                          : level.id === 12
+                                            ? '/astrology-level-twelve'
+                                    : `/astrology-lesson?level=${level.id}`
                     ) as Href,
                   );
                 }}
@@ -519,9 +544,13 @@ export default function AstrologyEducationScreen() {
                           ? isTr
                             ? 'A\u00e7\u0131k'
                             : 'Open'
-                          : isTr
-                            ? 'Kilitli'
-                            : 'Locked'}
+                          : premiumLocked
+                            ? isTr
+                              ? 'Premium'
+                              : 'Premium'
+                            : isTr
+                              ? 'Kilitli'
+                              : 'Locked'}
                     </Text>
                   </View>
 
