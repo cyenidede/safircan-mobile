@@ -119,6 +119,12 @@ export const ASTROLOGY_EDUCATION_TOTAL_REWARD =
     0,
   ) + ASTROLOGY_EDUCATION_COMPLETION_BONUS;
 
+export const ASTROLOGY_EDUCATION_ALL_LEVELS_TOTAL_REWARD =
+  ASTROLOGY_EDUCATION_LEVELS.reduce(
+    (sum, level) => sum + level.reward,
+    0,
+  ) + ASTROLOGY_EDUCATION_COMPLETION_BONUS;
+
 export const ASTROLOGY_EDUCATION_BADGE = {
   titleTr: 'G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131',
   titleEn: 'Sky Apprentice',
