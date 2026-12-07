@@ -9,6 +9,9 @@ export type AstrologyEducationCompletedLevel = {
 
 export type AstrologyEducationState = {
   totalLevels: number;
+  freeLevels: number;
+  premiumStartLevel: number;
+  premiumAccess: boolean;
   questionsPerLevel: number;
   levelReward: number;
   completionBonus: number;
@@ -82,8 +85,16 @@ function normalizeState(
     throw new Error('education-state-invalid');
   }
 
+  const totalLevels = Math.trunc(value.totalLevels);
+  const freeLevels = typeof value.freeLevels === 'number' ? Math.trunc(value.freeLevels) : Math.min(6, totalLevels);
+  const premiumStartLevel = typeof value.premiumStartLevel === 'number' ? Math.trunc(value.premiumStartLevel) : freeLevels + 1;
+  const premiumAccess = typeof value.premiumAccess === 'boolean' ? value.premiumAccess : false;
+
   return {
-    totalLevels: Math.trunc(value.totalLevels),
+    totalLevels,
+    freeLevels,
+    premiumStartLevel,
+    premiumAccess,
     questionsPerLevel: Math.trunc(value.questionsPerLevel),
     levelReward: Math.trunc(value.levelReward),
     completionBonus: Math.trunc(value.completionBonus),
