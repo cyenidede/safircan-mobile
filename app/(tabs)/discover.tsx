@@ -1,4 +1,4 @@
-import { router, type Href, useFocusEffect } from 'expo-router';
+﻿import { router, type Href, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -19,15 +19,17 @@ export default function DiscoverScreen() {
   const { displayPrice } = useIAP();
   const synastryPrice = displayPrice('synastry');
 
-  const [educationCompleted, setEducationCompleted] =
-    useState(false);
+  const [educationCompletedLevelCount, setEducationCompletedLevelCount] =
+    useState(0);
+  const [educationTotalLevels, setEducationTotalLevels] =
+    useState(12);
 
   useFocusEffect(
     useCallback(() => {
       const token = session?.access_token;
 
       if (!token) {
-        setEducationCompleted(false);
+        setEducationCompletedLevelCount(0);
         return;
       }
 
@@ -36,12 +38,13 @@ export default function DiscoverScreen() {
       void getAstrologyEducation(token)
         .then((state) => {
           if (active) {
-            setEducationCompleted(state.badgeEarned);
+            setEducationCompletedLevelCount(state.completedLevelCount);
+            setEducationTotalLevels(state.totalLevels);
           }
         })
         .catch(() => {
           if (active) {
-            setEducationCompleted(false);
+            setEducationCompletedLevelCount(0);
           }
         });
 
@@ -55,13 +58,13 @@ export default function DiscoverScreen() {
     {
       id: 'astrology-education',
       title: locale === 'tr' ? 'Temel Astroloji E\u011fitimi' : 'Basic Astrology Course',
-      meta: educationCompleted
+      meta: educationCompletedLevelCount >= educationTotalLevels
         ? locale === 'tr'
           ? 'Tamamland\u0131'
           : 'Completed'
         : locale === 'tr'
-          ? '\u00dccretsiz \u00b7 6 seviye \u00b7 220 Y\u0131ld\u0131z'
-          : 'Free \u00b7 6 levels \u00b7 220 Stars',
+          ? `${educationCompletedLevelCount} / ${educationTotalLevels} Seviye Tamamland\u0131`
+          : `${educationCompletedLevelCount} / ${educationTotalLevels} Levels Completed`,
       route: '/astrology-education' as Href,
     },
     {

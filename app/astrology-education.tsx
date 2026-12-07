@@ -25,6 +25,7 @@ import {
 } from '@/features/education/api';
 import {
   ASTROLOGY_EDUCATION_BADGE,
+  ASTROLOGY_EDUCATION_ALL_LEVELS_TOTAL_REWARD,
   ASTROLOGY_EDUCATION_COMPLETION_BONUS,
   ASTROLOGY_EDUCATION_LEVELS,
   ASTROLOGY_EDUCATION_TOTAL_REWARD,
@@ -95,6 +96,10 @@ export default function AstrologyEducationScreen() {
     completedFreeLevelCount >=
     freeLevels;
 
+  const totalLevels = educationState?.totalLevels ?? 12;
+  const allLevelsCompleted =
+    completedLevelCount >= totalLevels;
+
   const unlockedThrough =
     educationState?.unlockedThrough ??
     1;
@@ -145,24 +150,26 @@ export default function AstrologyEducationScreen() {
             styles.pageDescription,
             { color: palette.muted },
           ]}>
-          {courseCompleted
+          {allLevelsCompleted
             ? isTr
-              ? 'E\u011fitim tamamlanm\u0131\u015ft\u0131r. 6 seviye ve 60 sorunun tamam\u0131 ba\u015far\u0131yla tamamlanm\u0131\u015ft\u0131r.'
-              : 'Course completed. All 6 levels and 60 questions were successfully completed.'
+              ? 'E\u011fitim tamamlanm\u0131\u015ft\u0131r. 12 seviye ve 120 sorunun tamam\u0131 ba\u015far\u0131yla tamamlanm\u0131\u015ft\u0131r.'
+              : 'Course completed. All 12 levels and 120 questions were successfully completed.'
             : isTr
-              ? '6 seviyeyi tamamla, 60 sorunun tamam\u0131n\u0131 do\u011fru yan\u0131tla ve G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131 rozetini kazan.'
-              : 'Complete 6 levels, answer all 60 questions correctly and earn the Sky Apprentice badge.'}
+              ? '12 seviyelik e\u011fitimde ilerle. \u0130lk 6 \u00fccretsiz seviyeyi tamamlad\u0131\u011f\u0131nda G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131 rozetini ve final bonusunu kazan.'
+              : 'Progress through all 12 levels. Complete the first 6 free levels to earn the Sky Apprentice badge and final bonus.'}
         </Text>
 
         <View style={styles.freePill}>
           <Text style={styles.freePillText}>
-            {courseCompleted
+            {allLevelsCompleted
               ? isTr
                 ? 'TAMAMLANDI'
                 : 'COMPLETED'
-              : isTr
-                ? '\u00dcCRETS\u0130Z'
-                : 'FREE'}
+              : courseCompleted
+                ? 'PREMIUM'
+                : isTr
+                  ? '\u00dcCRETS\u0130Z'
+                  : 'FREE'}
           </Text>
         </View>
       </View>
@@ -178,7 +185,7 @@ export default function AstrologyEducationScreen() {
         <View style={styles.progressTop}>
           <View>
             <Text style={styles.progressLabel}>
-              {courseCompleted
+              {allLevelsCompleted
                 ? isTr
                   ? 'E\u011e\u0130T\u0130M TAMAMLANDI'
                   : 'COURSE COMPLETED'
@@ -189,8 +196,8 @@ export default function AstrologyEducationScreen() {
 
             <View style={styles.progressValueRow}>
               <Text style={styles.progressValue}>
-                {completedFreeLevelCount} /{' '}
-                {freeLevels}
+                {completedLevelCount} /{' '}
+                {totalLevels}
               </Text>
 
               {loading ? (
@@ -215,8 +222,8 @@ export default function AstrologyEducationScreen() {
               styles.progressFill,
               {
                 width: `${
-                  (completedFreeLevelCount /
-                    freeLevels) *
+                  (completedLevelCount /
+                    totalLevels) *
                   100
                 }%`,
               },
@@ -225,13 +232,13 @@ export default function AstrologyEducationScreen() {
         </View>
 
                 <Text style={styles.rewardCopy}>
-          {courseCompleted
+          {allLevelsCompleted
             ? isTr
-              ? `Kazand\u0131\u011f\u0131n\u0131z toplam ${ASTROLOGY_EDUCATION_TOTAL_REWARD} Y\u0131ld\u0131z bakiyenize eklenmi\u015ftir.`
-              : `The ${ASTROLOGY_EDUCATION_TOTAL_REWARD} Stars you earned have been added to your balance.`
+              ? `Kazand\u0131\u011f\u0131n\u0131z toplam ${ASTROLOGY_EDUCATION_ALL_LEVELS_TOTAL_REWARD} Y\u0131ld\u0131z bakiyenize eklenmi\u015ftir.`
+              : `The ${ASTROLOGY_EDUCATION_ALL_LEVELS_TOTAL_REWARD} Stars you earned have been added to your balance.`
             : isTr
-              ? `Toplam ${ASTROLOGY_EDUCATION_TOTAL_REWARD} Y\u0131ld\u0131z kazanabilirsin`
-              : `Earn up to ${ASTROLOGY_EDUCATION_TOTAL_REWARD} Stars`}
+              ? `12 seviyenin tamam\u0131nda toplam ${ASTROLOGY_EDUCATION_ALL_LEVELS_TOTAL_REWARD} Y\u0131ld\u0131z kazanabilirsin`
+              : `Earn up to ${ASTROLOGY_EDUCATION_ALL_LEVELS_TOTAL_REWARD} Stars across all 12 levels`}
         </Text>
       </View>
 
@@ -289,8 +296,8 @@ export default function AstrologyEducationScreen() {
         <View style={styles.badgeCopy}>
           <Text style={styles.badgeEyebrow}>
             {isTr
-              ? 'F\u0130NAL ROZET\u0130'
-              : 'FINAL BADGE'}
+              ? 'TEMEL E\u011e\u0130T\u0130M ROZET\u0130'
+              : 'FOUNDATION COURSE BADGE'}
           </Text>
 
           <Text
@@ -310,8 +317,8 @@ export default function AstrologyEducationScreen() {
             ]}>
             {courseCompleted
               ? isTr
-                ? `G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131 rozeti profilinize eklenmi\u015ftir. +${ASTROLOGY_EDUCATION_COMPLETION_BONUS} Y\u0131ld\u0131z final bonusu bakiyenize eklenmi\u015ftir.`
-                : `The Sky Apprentice badge has been added to your profile. The ${ASTROLOGY_EDUCATION_COMPLETION_BONUS}-Star final bonus has been added to your balance.`
+                ? `G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131 rozeti profilinize eklenmi\u015ftir. +${ASTROLOGY_EDUCATION_COMPLETION_BONUS} Y\u0131ld\u0131z tamamlama bonusu bakiyenize eklenmi\u015ftir.`
+                : `The Sky Apprentice badge has been added to your profile. The ${ASTROLOGY_EDUCATION_COMPLETION_BONUS}-Star completion bonus has been added to your balance.`
               : isTr
                 ? `6 seviyenin tamam\u0131n\u0131 bitirdi\u011finde profilinde g\u00f6r\u00fcn\u00fcr ve ayr\u0131ca +${ASTROLOGY_EDUCATION_COMPLETION_BONUS} bonus Y\u0131ld\u0131z kazan\u0131rs\u0131n.`
                 : `Complete all 6 levels to display it on your profile and earn an extra ${ASTROLOGY_EDUCATION_COMPLETION_BONUS} Stars.`}
@@ -326,8 +333,8 @@ export default function AstrologyEducationScreen() {
             { color: palette.navy },
           ]}>
           {isTr
-            ? '6 Seviye'
-            : '6 Levels'}
+            ? '12 Seviye'
+            : '12 Levels'}
         </Text>
 
         <Text
@@ -601,13 +608,17 @@ export default function AstrologyEducationScreen() {
             styles.ruleText,
             { color: palette.navy },
           ]}>
-          {courseCompleted
+          {allLevelsCompleted
             ? isTr
-              ? 'Temel Astroloji E\u011fitimi tamamlanm\u0131\u015ft\u0131r. T\u00fcm seviye \u00f6d\u00fclleri ve final bonusu Y\u0131ld\u0131z bakiyenize eklenmi\u015ftir.'
-              : 'The Basic Astrology Course is complete. All level rewards and the final bonus have been added to your Star balance.'
-            : isTr
-              ? 'Bir sonraki seviyenin kilidini a\u00e7mak i\u00e7in testte 10 sorunun 10\u2019unu da do\u011fru yan\u0131tlaman gerekir.'
-              : 'You need all 10 answers correct to unlock the next level.'}
+              ? '12 seviyelik Temel Astroloji E\u011fitimi tamamlanm\u0131\u015ft\u0131r. T\u00fcm seviye \u00f6d\u00fclleri bakiyenize eklenmi\u015ftir.'
+              : 'The 12-level Basic Astrology Course is complete. All level rewards have been added to your balance.'
+            : courseCompleted
+              ? isTr
+                ? '\u0130lk 6 \u00fccretsiz seviye tamamland\u0131. G\u00f6ky\u00fcz\u00fc \u00c7\u0131ra\u011f\u0131 rozeti ve 100 Y\u0131ld\u0131z final bonusu kazan\u0131ld\u0131. 12 seviyelik e\u011fitimi tamamlamak i\u00e7in kalan seviyelere devam et.'
+                : 'The first 6 free levels are complete. You earned the Sky Apprentice badge and the 100-Star final bonus. Continue with the remaining levels to complete all 12 levels.'
+              : isTr
+                ? 'Bir sonraki seviyenin kilidini a\u00e7mak i\u00e7in testte 10 sorunun 10\u2019unu da do\u011fru yan\u0131tlaman gerekir.'
+                : 'You need all 10 answers correct to unlock the next level.'}
         </Text>
       </View>
     </Screen>

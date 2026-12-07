@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+﻿import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import '@/widgets/TodaysSkyWidget';
 import { StyleSheet, View } from 'react-native';
@@ -70,6 +70,30 @@ function AppShell() {
       <Stack.Screen
         name="astrology-level-six"
         options={{ title: 'Astroloji E\u011fitimi' }}
+      />
+      <Stack.Screen
+        name="astrology-level-seven"
+        options={{ title: locale === 'tr' ? 'A\u00e7\u0131lar ve A\u00e7\u0131 Kal\u0131plar\u0131' : 'Aspects and Aspect Patterns', ...authHeader }}
+      />
+      <Stack.Screen
+        name="astrology-level-eight"
+        options={{ title: locale === 'tr' ? 'Y\u00f6neticilikler ve Asaletler' : 'Rulerships and Essential Dignities', ...authHeader }}
+      />
+      <Stack.Screen
+        name="astrology-level-nine"
+        options={{ title: locale === 'tr' ? 'Sinastri ve \u0130li\u015fki Astrolojisi' : 'Synastry and Relationship Astrology', ...authHeader }}
+      />
+      <Stack.Screen
+        name="astrology-level-ten"
+        options={{ title: locale === 'tr' ? '\u00d6ng\u00f6r\u00fc Teknikleri' : 'Predictive Techniques', ...authHeader }}
+      />
+      <Stack.Screen
+        name="astrology-level-eleven"
+        options={{ title: locale === 'tr' ? 'Do\u011fum Saati Rektifikasyonu' : 'Birth Time Rectification', ...authHeader }}
+      />
+      <Stack.Screen
+        name="astrology-level-twelve"
+        options={{ title: locale === 'tr' ? 'Harita Sentezi ve Profesyonel Yorum' : 'Chart Synthesis and Professional Interpretation', ...authHeader }}
       />
     <Stack.Screen name="moon-calendar" options={{ title: messages.routes.moonCalendar, ...authHeader }} />
     <Stack.Screen name="ask" options={{ headerShown: false }} />
