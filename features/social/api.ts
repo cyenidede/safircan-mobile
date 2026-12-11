@@ -6,7 +6,8 @@ export type RelationshipStatus = 'single' | 'married' | 'prefer_not_to_say';
 export type RelationshipIntent = 'meet' | 'serious' | 'friendship';
 export type PublicSocialProfile = { userId: string; handle: string | null; photoUrl: string | null; bio: string | null; sunSign?: string; age: number | null; city?: string; relationshipStatus: RelationshipStatus; relationshipIntent: RelationshipIntent; showZodiacSign?: boolean };
 export type SoulmateMatch = { score: number; categories: Array<{ id: string; label: string; score: number; level: string }> };
-export type SoulmateCandidate = { profile: PublicSocialProfile; match: SoulmateMatch };
+export type SoulmateCurtainStatus = 'none' | 'outgoing_pending' | 'incoming_pending' | 'accepted' | 'rejected' | 'revoked';
+export type SoulmateCandidate = { candidateId: string; gender: string; ageRange: string | null; sunSign: string; risingSign: string | null; curtain: { status: SoulmateCurtainStatus; requestId: string | null }; revealedProfile?: PublicSocialProfile; match: SoulmateMatch };
 export type SoulmateResponse = { success: true; status: 'success' | 'profile_required'; candidates: SoulmateCandidate[]; newCount: number; total: number; page: number; hasMore: boolean };
 export type SocialMessage = { id: string; senderUserId: string; senderHandle: string | null; body: string; createdAt: string; deliveryStatus?: 'sending' | 'failed' };
 export type GroupMessage = { id: string; body: string; createdAt: string; sender: PublicSocialProfile };
@@ -79,9 +80,9 @@ export function normalizeSoulmateResponse(value: unknown, requestedPage = 1): So
   const source = isRecord(value) ? value : {};
   const candidates = Array.isArray(source.candidates)
     ? source.candidates.flatMap((candidate): SoulmateCandidate[] => {
-      if (!isRecord(candidate) || !isRecord(candidate.profile) || !isRecord(candidate.match)) return [];
-      const profile = candidate.profile as PublicSocialProfile;
-      if (typeof profile.userId !== 'string' || !profile.userId) return [];
+      if (!isRecord(candidate) || !isRecord(candidate.match) || !isRecord(candidate.curtain)) return [];
+      if (typeof candidate.candidateId !== 'string' || !candidate.candidateId) return [];
+
       const categories = Array.isArray(candidate.match.categories)
         ? candidate.match.categories.filter((category): category is SoulmateMatch['categories'][number] => (
           isRecord(category)
@@ -91,10 +92,39 @@ export function normalizeSoulmateResponse(value: unknown, requestedPage = 1): So
           && typeof category.level === 'string'
         ))
         : [];
+
       const score = typeof candidate.match.score === 'number' && Number.isFinite(candidate.match.score)
         ? candidate.match.score
         : Number.NaN;
-      return [{ profile, match: { score, categories } }];
+
+      const curtainStatus = (
+        candidate.curtain.status === 'none'
+        || candidate.curtain.status === 'outgoing_pending'
+        || candidate.curtain.status === 'incoming_pending'
+        || candidate.curtain.status === 'accepted'
+        || candidate.curtain.status === 'rejected'
+        || candidate.curtain.status === 'revoked'
+      ) ? candidate.curtain.status : 'none';
+
+      const revealedProfile = isRecord(candidate.revealedProfile)
+        && typeof candidate.revealedProfile.userId === 'string'
+        && candidate.revealedProfile.userId
+        ? candidate.revealedProfile as PublicSocialProfile
+        : undefined;
+
+      return [{
+        candidateId: candidate.candidateId,
+        gender: typeof candidate.gender === 'string' ? candidate.gender : '—',
+        ageRange: typeof candidate.ageRange === 'string' ? candidate.ageRange : null,
+        sunSign: typeof candidate.sunSign === 'string' ? candidate.sunSign : '',
+        risingSign: typeof candidate.risingSign === 'string' ? candidate.risingSign : null,
+        curtain: {
+          status: curtainStatus,
+          requestId: typeof candidate.curtain.requestId === 'string' ? candidate.curtain.requestId : null,
+        },
+        ...(revealedProfile ? { revealedProfile } : {}),
+        match: { score, categories },
+      }];
     })
     : [];
 
@@ -115,6 +145,10 @@ export const getSoulmates = async (token: string, page = 1, summary = false) => 
 };
 export const getPublicSocialProfile = (token: string, userId: string) => socialRequest<{ success: true; profile: PublicSocialProfile; match: SoulmateMatch }>(token, `/api/social/public-profile?userId=${encodeURIComponent(userId)}`);
 export const startConversation = (token: string, targetUserId: string) => socialRequest<{ success: true; conversationId: string }>(token, '/api/social/soulmate', { method: 'POST', body: JSON.stringify({ targetUserId }) });
+export const requestSoulmateCurtain = (token: string, candidateId: string) => socialRequest<{ success: true; status: SoulmateCurtainStatus; requestId: string | null }>(token, '/api/social/soulmate', { method: 'POST', body: JSON.stringify({ action: 'request', candidateId }) });
+export const respondSoulmateCurtain = (token: string, requestId: string, accept: boolean) => socialRequest<{ success: true; status: SoulmateCurtainStatus; requestId: string | null }>(token, '/api/social/soulmate', { method: 'POST', body: JSON.stringify({ action: accept ? 'accept' : 'reject', requestId }) });
+export const revokeSoulmateCurtain = (token: string, candidateId: string) => socialRequest<{ success: true; status: SoulmateCurtainStatus; requestId: string | null }>(token, '/api/social/soulmate', { method: 'POST', body: JSON.stringify({ action: 'revoke', candidateId }) });
+export const startSoulmateConversation = (token: string, candidateId: string) => socialRequest<{ success: true; conversationId: string }>(token, '/api/social/soulmate', { method: 'POST', body: JSON.stringify({ action: 'conversation', candidateId }) });
 export const getConversation = async (token: string, conversationId: string) => {
   const result = await socialRequest<{ success: true; peerHandle: string | null; messages: SocialMessage[]; usage: SocialUsage }>(token, `/api/social/messages?conversationId=${encodeURIComponent(conversationId)}`);
   return { ...result, messages: (Array.isArray(result.messages) ? result.messages : []).map((message) => ({ ...message, createdAt: normalizeMessageTimestamp(message.createdAt) ?? '' })) };

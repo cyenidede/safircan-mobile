@@ -37,12 +37,12 @@ export function soulmateReason(match: SoulmateMatch) {
 }
 
 export function mergeSoulmateCandidates(current: SoulmateCandidate[], incoming: SoulmateCandidate[]) {
-  const unique = new Map(current.map((candidate) => [candidate.profile.userId, candidate]));
-  incoming.forEach((candidate) => unique.set(candidate.profile.userId, candidate));
+  const unique = new Map(current.map((candidate) => [candidate.candidateId, candidate]));
+  incoming.forEach((candidate) => unique.set(candidate.candidateId, candidate));
   return [...unique.values()].sort((left, right) => {
     const leftScore = Number.isFinite(left.match.score) ? left.match.score : -1;
     const rightScore = Number.isFinite(right.match.score) ? right.match.score : -1;
-    return rightScore - leftScore || left.profile.userId.localeCompare(right.profile.userId);
+    return rightScore - leftScore || left.candidateId.localeCompare(right.candidateId);
   });
 }
 
