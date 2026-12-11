@@ -58,6 +58,8 @@ export function safeNotificationRoute(data: Record<string, unknown> | undefined)
 
 export function SocialNotificationProvider({ children }: PropsWithChildren) {
   const { session, loading: authLoading } = useAuth();
+  const accessToken = session?.access_token;
+  const userId = session?.user.id;
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<SocialNotificationItem[]>([]);
   const [shouldPrompt, setShouldPrompt] = useState(false);
@@ -73,31 +75,31 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
   }, []);
 
   const refreshUnread = useCallback(async () => {
-    if (!session?.access_token) { await applyCount(0); return; }
-    try { const result = await getUnreadSocialNotificationCount(session.access_token); const items = Array.isArray(result.notifications) ? result.notifications : []; if (__DEV__) { console.log(`[notifications] unread status=200 count=${result.unreadCount}`); if (items.filter((item) => !item.read).length !== result.unreadCount) console.log(`[notifications] list-count-mismatch unread=${result.unreadCount} rows=${items.filter((item) => !item.read).length}`); } setNotifications(items); await applyCount(result.unreadCount); }
+    if (!accessToken) { await applyCount(0); return; }
+    try { const result = await getUnreadSocialNotificationCount(accessToken); const items = Array.isArray(result.notifications) ? result.notifications : []; if (__DEV__) { console.log(`[notifications] unread status=200 count=${result.unreadCount}`); if (items.filter((item) => !item.read).length !== result.unreadCount) console.log(`[notifications] list-count-mismatch unread=${result.unreadCount} rows=${items.filter((item) => !item.read).length}`); } setNotifications(items); await applyCount(result.unreadCount); }
     catch { /* Keep the last server-backed UI value during temporary network failures. */ }
-  }, [applyCount, session?.access_token]);
+  }, [accessToken, applyCount]);
 
   const markRead = useCallback(async (type: NotificationType, entityId?: string) => {
-    if (!session?.access_token) return;
-    try { const result = await markSocialNotificationsRead(session.access_token, { type, entityId }); setNotifications((items) => items.map((item) => matchesNotificationRead(item, type, entityId) ? { ...item, read: true } : item)); await applyCount(result.unreadCount); }
+    if (!accessToken) return;
+    try { const result = await markSocialNotificationsRead(accessToken, { type, entityId }); setNotifications((items) => items.map((item) => matchesNotificationRead(item, type, entityId) ? { ...item, read: true } : item)); await applyCount(result.unreadCount); }
     catch { await refreshUnread(); }
-  }, [applyCount, refreshUnread, session?.access_token]);
+  }, [accessToken, applyCount, refreshUnread]);
 
   const dismissPrompt = useCallback(async () => { await AsyncStorage.setItem(PROMPT_DISMISSED_KEY, '1'); setShouldPrompt(false); }, []);
 
   const enablePush = useCallback(async () => {
     if (__DEV__) console.log('[push-debug] enablePush-called', {
       remotePushAvailable,
-      authenticated: Boolean(session?.access_token),
+      authenticated: Boolean(accessToken),
       physicalDevice: Device.isDevice,
       platform: Platform.OS,
       androidApiLevel: Platform.OS === 'android' ? Platform.Version : null,
     });
-    if (!remotePushAvailable || !session?.access_token || !Device.isDevice || (Platform.OS !== 'ios' && Platform.OS !== 'android')) {
+    if (!remotePushAvailable || !accessToken || !Device.isDevice || (Platform.OS !== 'ios' && Platform.OS !== 'android')) {
       const reason = !remotePushAvailable
         ? 'remote-push-unavailable'
-        : !session?.access_token
+        : !accessToken
           ? 'missing-auth-session'
           : !Device.isDevice
             ? 'not-physical-device'
@@ -105,7 +107,7 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
       if (__DEV__) console.log('[push-debug] enablePush-early-return', {
         reason,
         remotePushAvailable,
-        authenticated: Boolean(session?.access_token),
+        authenticated: Boolean(accessToken),
         physicalDevice: Device.isDevice,
         supportedPlatform: Platform.OS === 'ios' || Platform.OS === 'android',
       });
@@ -167,10 +169,10 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
       const token = await notifications.getExpoPushTokenAsync({ projectId: easProjectId });
       const maskedToken = token.data.length > 8 ? `${token.data.slice(0, 8)}…` : 'short-token';
       if (__DEV__) console.log('[push-debug] expo-token-created', { token: maskedToken });
-      const registrationIdentity = `${session.user.id}:${token.data}`;
+      const registrationIdentity = `${userId}:${token.data}`;
       if (registeredPushIdentity.current !== registrationIdentity) {
         if (__DEV__) console.log('[push-debug] register-start');
-        await registerSocialPushToken(session.access_token, { token: token.data, platform: Platform.OS, deviceId: await getSocialPushDeviceId() });
+        await registerSocialPushToken(accessToken, { token: token.data, platform: Platform.OS, deviceId: await getSocialPushDeviceId() });
         registeredPushIdentity.current = registrationIdentity;
         if (__DEV__) console.log('[push-debug] register-result', { ok: true });
       } else if (__DEV__) {
@@ -183,12 +185,12 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
       if (__DEV__) console.log('[push-debug] enablePush failed', error instanceof Error ? error.message : 'unknown');
       return false;
     }
-  }, [dismissPrompt, session?.access_token, session?.user.id]);
+  }, [accessToken, dismissPrompt, userId]);
 
   const refreshPushPermission = useCallback(async () => {
     if (
       !remotePushAvailable ||
-      !session?.access_token ||
+      !accessToken ||
       !Device.isDevice ||
       (Platform.OS !== 'ios' && Platform.OS !== 'android')
     ) {
@@ -233,11 +235,10 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
         );
       }
     }
-  }, [enablePush, session?.access_token]);
+  }, [accessToken, enablePush]);
 
   useEffect(() => { void AsyncStorage.getItem(PROMPT_DISMISSED_KEY).then((value) => setShouldPrompt(value !== '1')); }, []);
   useEffect(() => {
-    const userId = session?.user.id;
     if (__DEV__ && !authLoading) console.log('[push-debug] auth-ready', { authenticated: Boolean(userId) });
     if (__DEV__) console.log('[push-debug] auth effect', {
       authLoading,
@@ -297,8 +298,11 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
           );
         }
       });
-  }, [authLoading, enablePush, session?.user.id]);
-  useEffect(() => { void refreshUnread(); }, [refreshUnread]);
+  }, [authLoading, dismissPrompt, enablePush, userId]);
+  useEffect(() => {
+    const timer = setTimeout(() => { void refreshUnread(); }, 0);
+    return () => clearTimeout(timer);
+  }, [refreshUnread]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') void refreshUnread(); });
     return () => subscription.remove();
@@ -322,7 +326,7 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
         void markRead('birthday');
       }
 
-      if (session?.access_token) router.push(route);
+      if (accessToken) router.push(route);
       else void AsyncStorage.setItem(PENDING_ROUTE_KEY, JSON.stringify(route)).then(() => router.push('/sign-in'));
     };
     void loadNotificationsModule().then(async (notifications) => {
@@ -334,15 +338,15 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
       if (active && response) await notifications.clearLastNotificationResponseAsync().then(() => openResponse(response));
     }).catch(() => undefined);
     return () => { active = false; received?.remove(); opened?.remove(); };
-  }, [markRead, refreshUnread, session?.access_token]);
+  }, [markRead, refreshUnread, accessToken]);
 
   useEffect(() => {
-    if (!session?.access_token) return;
+    if (!accessToken) return;
     void AsyncStorage.getItem(PENDING_ROUTE_KEY).then((raw) => {
       if (!raw) return;
       return AsyncStorage.removeItem(PENDING_ROUTE_KEY).then(() => router.push(JSON.parse(raw) as Href));
     }).catch(() => undefined);
-  }, [session?.access_token]);
+  }, [accessToken]);
 
   const value = useMemo<ContextValue>(() => ({
     unreadCount,

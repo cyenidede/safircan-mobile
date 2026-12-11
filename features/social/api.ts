@@ -5,7 +5,7 @@ export type SocialUsage = { allowed: boolean; subscribed: boolean; freeMessagesU
 export type RelationshipStatus = 'single' | 'in_relationship' | 'married' | 'engaged' | 'dating' | 'divorced' | 'separated' | 'widowed' | 'complicated' | 'platonic' | 'prefer_not_to_say';
 export type RelationshipIntent = 'meet' | 'serious' | 'friendship';
 export type PublicSocialProfile = { userId: string; handle: string | null; photoUrl: string | null; bio: string | null; sunSign?: string; age: number | null; city?: string; relationshipStatus: RelationshipStatus; relationshipIntent: RelationshipIntent; showZodiacSign?: boolean };
-export type SoulmateMatch = { score: number; categories: Array<{ id: string; label: string; score: number; level: string }> };
+export type SoulmateMatch = { score: number; categories: { id: string; label: string; score: number; level: string }[] };
 export type SoulmateCurtainStatus = 'none' | 'outgoing_pending' | 'incoming_pending' | 'accepted' | 'rejected' | 'revoked';
 export type SoulmateCandidate = { candidateId: string; gender: string; ageRange: string | null; sunSign: string; risingSign: string | null; curtain: { status: SoulmateCurtainStatus; requestId: string | null }; revealedProfile?: PublicSocialProfile; match: SoulmateMatch };
 export type SoulmateResponse = { success: true; status: 'success' | 'profile_required'; candidates: SoulmateCandidate[]; newCount: number; total: number; page: number; hasMore: boolean };
@@ -190,7 +190,7 @@ export const getBlockedUsers = (token: string) =>
   }>(token, '/api/social/moderation');
 export const moderateUser = (token: string, input: { action: 'block' | 'unblock' | 'report'; targetUserId?: string; reportedUserId?: string; reportType?: 'user' | 'message' | 'photo'; photoReference?: string; messageId?: string; reason?: string; details?: string }) => socialRequest<{ success: true }>(token, '/api/social/moderation', { method: 'POST', body: JSON.stringify(input) });
 export const getUnreadSocialNotificationCount = async (token: string) => {
-  const result = await socialRequest<{ success: true; unreadCount: number; notifications?: Array<SocialNotificationItem & { routeData?: unknown; route_data?: unknown }> }>(token, '/api/social/notifications');
+  const result = await socialRequest<{ success: true; unreadCount: number; notifications?: (SocialNotificationItem & { routeData?: unknown; route_data?: unknown })[] }>(token, '/api/social/notifications');
   const notifications = (result.notifications ?? []).map((item) => {
     const routeData = isRecord(item.routeData) ? item.routeData : isRecord(item.route_data) ? item.route_data : null;
     const questionId = typeof item.questionId === 'string' ? item.questionId : routeData && typeof routeData.questionId === 'string' ? routeData.questionId : undefined;

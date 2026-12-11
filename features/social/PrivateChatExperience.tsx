@@ -31,6 +31,7 @@ export function PrivateChatExperience() {
   const {messages:catalog}=useLocale(); const palette=usePalette(); const m=catalog.socialUi;
   const params = useLocalSearchParams<{ conversationId?: string; handle?: string; targetUserId?: string }>();
   const { session, user } = useAuth();
+  const accessToken = session?.access_token;
   const { markRead } = useSocialNotifications();
   const listRef = useRef<FlatList<SocialMessage>>(null);
   const pendingIds = useRef(new Set<string>());
@@ -55,11 +56,11 @@ export function PrivateChatExperience() {
   }, []);
 
   const load = useCallback(async () => {
-    if (!session?.access_token || !params.conversationId) { setLoading(false); return; }
+    if (!accessToken || !params.conversationId) { setLoading(false); return; }
     try {
-      const birthProfile = await getAuthenticatedBirthProfile(session.access_token);
+      const birthProfile = await getAuthenticatedBirthProfile(accessToken);
       if (!birthProfile?.birth_date) { setBirthRequired(true); return; }
-      const result = await getConversation(session.access_token, params.conversationId);
+      const result = await getConversation(accessToken, params.conversationId);
       setUnderage(false); setBirthRequired(false); setMessages((current) => mergeConversationMessages(result.messages, current)); setUsage(result.usage); setPeerHandle(result.peerHandle ?? '');
       scrollAfterChange.current = true;
       void markRead('private_message', params.conversationId);
@@ -67,13 +68,16 @@ export function PrivateChatExperience() {
       if (error instanceof SocialApiError && error.code === 'age_restricted') setUnderage(true);
       else setFeedback(m.loadChatError);
     } finally { setLoading(false); }
-  }, [markRead, params.conversationId, session?.access_token]);
-  useEffect(() => { void load(); }, [load]);
+  }, [accessToken, m.loadChatError, markRead, params.conversationId]);
+  useEffect(() => {
+    const timer = setTimeout(() => { void load(); }, 0);
+    return () => clearTimeout(timer);
+  }, [load]);
 
   useEffect(() => {
     const conversationId = params.conversationId;
     const realtimeClient = supabase;
-    if (!realtimeClient || !session?.access_token || !conversationId) return;
+    if (!realtimeClient || !accessToken || !conversationId) return;
     let active = true;
     let subscribed = false;
     const readTimers = new Set<ReturnType<typeof setTimeout>>();
@@ -110,7 +114,7 @@ export function PrivateChatExperience() {
       void realtimeClient.removeChannel(channel);
       if (__DEV__) console.log('[chat-realtime] unsubscribed');
     };
-  }, [load, markRead, params.conversationId, peerHandle, session?.access_token, user?.id]);
+  }, [accessToken, load, markRead, params.conversationId, peerHandle, user?.id]);
 
   useEffect(() => {
     if (__DEV__) console.log(`[message-send] flatlist-data local-present=${messages.some((message) => message.id.startsWith('local_'))} count=${messages.length}`);
@@ -121,7 +125,7 @@ export function PrivateChatExperience() {
   }, [logTiming, messages]);
 
   const deliver = useCallback(async (localId: string, body: string, startedAt: number) => {
-    if (!session?.access_token || !params.conversationId) return;
+    if (!accessToken || !params.conversationId) return;
 
     logTiming('network-start', startedAt);
 
@@ -144,13 +148,13 @@ export function PrivateChatExperience() {
       const result =
         meta.mode === 'stars'
           ? await sendPaidPrivateMessage(
-              session.access_token,
+              accessToken,
               params.conversationId,
               body,
               paidRequestId!,
             )
           : await sendPrivateMessage(
-              session.access_token,
+              accessToken,
               params.conversationId,
               body,
             );
@@ -236,7 +240,7 @@ export function PrivateChatExperience() {
     } finally {
       pendingIds.current.delete(localId);
     }
-  }, [logTiming, m.sendError, params.conversationId, session?.access_token]);
+  }, [accessToken, logTiming, m.sendError, params.conversationId]);
 
   const scheduleDelivery = useCallback((localId: string, body: string, startedAt: number) => {
     requestAnimationFrame(() => {
@@ -246,7 +250,7 @@ export function PrivateChatExperience() {
   }, [deliver, logTiming]);
 
   const send = (body: string, paymentMode: 'free' | 'stars' = 'free') => {
-    const startedAt = performance.now();
+    const startedAt = Date.now();
     logTiming('press', startedAt);
     setFeedback('');
     const localId = `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -259,20 +263,20 @@ export function PrivateChatExperience() {
     return true;
   };
 
-  const retry = (message: SocialMessage) => {
+  const retry = useCallback((message: SocialMessage) => {
     if (message.deliveryStatus !== 'failed' || pendingIds.current.has(message.id)) return;
-    const startedAt = performance.now();
+    const startedAt = Date.now();
     pendingIds.current.add(message.id); setFeedback('');
     timings.current.set(message.id, { startedAt, rendered: true, laidOut: false });
     setMessages((items) => items.map((item) => item.id === message.id ? { ...item, deliveryStatus: 'sending' } : item));
     scheduleDelivery(message.id, message.body, startedAt);
-  };
+  }, [scheduleDelivery]);
 
-  const moderate = async (action: 'block' | 'report') => { if (!session?.access_token || !params.targetUserId) return; await moderateUser(session.access_token, action === 'block' ? { action, targetUserId: params.targetUserId } : { action, reportedUserId: params.targetUserId, reason: 'chat_review' }).then(() => setFeedback(action === 'block' ? m.blocked : m.reported)).catch(() => setFeedback(m.actionError)); };
+  const moderate = async (action: 'block' | 'report') => { if (!accessToken || !params.targetUserId) return; await moderateUser(accessToken, action === 'block' ? { action, targetUserId: params.targetUserId } : { action, reportedUserId: params.targetUserId, reason: 'chat_review' }).then(() => setFeedback(action === 'block' ? m.blocked : m.reported)).catch(() => setFeedback(m.actionError)); };
 
   return <SafeAreaView edges={['bottom']} style={[styles.safe,{backgroundColor:palette.background}]}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={92} style={[styles.safe,{backgroundColor:palette.background}]}>
     <View style={[styles.header,{borderBottomColor:palette.border}]}><View style={styles.headerCopy}><Text style={[styles.title,{color:palette.navy}]}>{peerHandle ? `@${peerHandle}` : m.privateChat}</Text><Text style={[styles.subtitle,{color:palette.muted}]}>{m.safeChat}</Text></View><Pressable onPress={() => void moderate('block')}><Text style={styles.action}>{m.block}</Text></Pressable><Pressable onPress={() => void moderate('report')}><Text style={styles.action}>{m.report}</Text></Pressable></View>
-    {loading ? <ActivityIndicator color={colors.sapphire} size="large" style={styles.loading} /> : underage ? <SocialAccessState kind="underage" onPress={() => router.back()} /> : birthRequired ? <SocialAccessState kind="birth_required" onPress={() => router.push('/birth-chart')} /> : <FlatList ref={listRef} style={styles.messageList} contentContainerStyle={styles.list} data={messages} keyExtractor={(item) => item.id} onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => { const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent; nearBottom.current = contentSize.height - layoutMeasurement.height - contentOffset.y < 80; }} scrollEventThrottle={100} onContentSizeChange={() => { if (scrollAfterChange.current) { scrollAfterChange.current = false; listRef.current?.scrollToEnd({ animated: false }); } }} renderItem={({ item }) => { const mine = item.senderUserId === user?.id || item.id.startsWith('local_'); const time = formatMessageTime(item.createdAt); const isLocal = item.id.startsWith('local_'); const realtimeStartedAt = realtimeTimings.current.get(item.id); if (__DEV__ && realtimeStartedAt !== undefined && !renderedRealtimeIds.current.has(item.id)) { renderedRealtimeIds.current.add(item.id); console.log(`[chat-realtime] row-render messageId=${item.id} ${Math.round(performance.now() - realtimeStartedAt)}ms`); } if (__DEV__ && isLocal && !renderedLocalIds.current.has(item.id)) { renderedLocalIds.current.add(item.id); const timing = timings.current.get(item.id); console.log(`[message-send] optimistic-row-render id=${item.id} ${timing ? Math.round(performance.now() - timing.startedAt) : 0}ms`); } return <View onLayout={() => { if (realtimeStartedAt !== undefined && !laidOutRealtimeIds.current.has(item.id)) { laidOutRealtimeIds.current.add(item.id); if (__DEV__) console.log(`[chat-realtime] row-layout messageId=${item.id} ${Math.round(performance.now() - realtimeStartedAt)}ms`); realtimeTimings.current.delete(item.id); } if (!isLocal) return; const timing = timings.current.get(item.id); if (timing && !timing.laidOut) { timing.laidOut = true; if (__DEV__) console.log(`[message-send] optimistic-row-layout id=${item.id} ${Math.round(performance.now() - timing.startedAt)}ms`); } listRef.current?.scrollToEnd({ animated: false }); }} style={[styles.bubble,{backgroundColor:mine?palette.sapphire:palette.surface,borderColor:mine?palette.sapphire:palette.border,borderWidth:1}]}><Text style={[styles.sender,{color:mine?palette.white:palette.sapphire}]}>{mine ? m.you : item.senderHandle ? `@${item.senderHandle}` : m.user}</Text><Text style={[styles.body,{color:mine?palette.white:palette.navy}]}>{item.body}</Text>{item.deliveryStatus === 'failed' ? <Pressable onPress={() => retry(item)}><Text style={styles.failed}>{m.sendFailed}</Text></Pressable> : item.deliveryStatus === 'sending' ? <Text style={[styles.time,{color:mine?palette.white:palette.muted}]}>{m.sending}</Text> : time ? <Text style={[styles.time, mine && styles.mineTime]}>{time}</Text> : null}</View>; }} />}
+    {loading ? <ActivityIndicator color={colors.sapphire} size="large" style={styles.loading} /> : underage ? <SocialAccessState kind="underage" onPress={() => router.back()} /> : birthRequired ? <SocialAccessState kind="birth_required" onPress={() => router.push('/birth-chart')} /> : <FlatList ref={listRef} style={styles.messageList} contentContainerStyle={styles.list} data={messages} keyExtractor={(item) => item.id} onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => { const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent; nearBottom.current = contentSize.height - layoutMeasurement.height - contentOffset.y < 80; }} scrollEventThrottle={100} onContentSizeChange={() => { if (scrollAfterChange.current) { scrollAfterChange.current = false; listRef.current?.scrollToEnd({ animated: false }); } }} renderItem={({ item }) => { const mine = item.senderUserId === user?.id || item.id.startsWith('local_'); const time = formatMessageTime(item.createdAt); const isLocal = item.id.startsWith('local_'); const realtimeStartedAt = realtimeTimings.current.get(item.id); if (__DEV__ && realtimeStartedAt !== undefined && !renderedRealtimeIds.current.has(item.id)) { renderedRealtimeIds.current.add(item.id); console.log(`[chat-realtime] row-render messageId=${item.id} ${0}ms`); } if (__DEV__ && isLocal && !renderedLocalIds.current.has(item.id)) { renderedLocalIds.current.add(item.id); const timing = timings.current.get(item.id); console.log(`[message-send] optimistic-row-render id=${item.id} ${timing ? 0 : 0}ms`); } return <View onLayout={() => { if (realtimeStartedAt !== undefined && !laidOutRealtimeIds.current.has(item.id)) { laidOutRealtimeIds.current.add(item.id); if (__DEV__) console.log(`[chat-realtime] row-layout messageId=${item.id} ${0}ms`); realtimeTimings.current.delete(item.id); } if (!isLocal) return; const timing = timings.current.get(item.id); if (timing && !timing.laidOut) { timing.laidOut = true; if (__DEV__) console.log(`[message-send] optimistic-row-layout id=${item.id} ${0}ms`); } listRef.current?.scrollToEnd({ animated: false }); }} style={[styles.bubble,{backgroundColor:mine?palette.sapphire:palette.surface,borderColor:mine?palette.sapphire:palette.border,borderWidth:1}]}><Text style={[styles.sender,{color:mine?palette.white:palette.sapphire}]}>{mine ? m.you : item.senderHandle ? `@${item.senderHandle}` : m.user}</Text><Text style={[styles.body,{color:mine?palette.white:palette.navy}]}>{item.body}</Text>{item.deliveryStatus === 'failed' ? <Pressable onPress={() => retry(item)}><Text style={styles.failed}>{m.sendFailed}</Text></Pressable> : item.deliveryStatus === 'sending' ? <Text style={[styles.time,{color:mine?palette.white:palette.muted}]}>{m.sending}</Text> : time ? <Text style={[styles.time, mine && styles.mineTime]}>{time}</Text> : null}</View>; }} />}
     {feedback ? <Text style={styles.feedback}>{feedback}</Text> : null}{!loading && !underage && !birthRequired ? <ChatComposer usage={usage} sending={false} immediate onSend={send} /> : null}
   </KeyboardAvoidingView></SafeAreaView>;
 }
