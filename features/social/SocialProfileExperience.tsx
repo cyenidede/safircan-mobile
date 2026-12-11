@@ -9,14 +9,14 @@ import { colors } from '@/constants/theme';
 import { localizeZodiacSignForLocale } from '@/features/astrology/zodiac';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useLocale, usePalette } from '@/localization';
-import { getPublicSocialProfile, getSocialHome, moderateUser, startConversation, type PublicSocialProfile, type SocialUsage, type SoulmateMatch } from './api';
+import { getPublicSocialProfile, getSocialHome, moderateUser, startConversation, type PublicSocialProfile, type RelationshipStatus, type SocialUsage, type SoulmateMatch } from './api';
 import { orderedMatchCategories } from './soulmatePresentation';
 
 const zodiacSymbols: Readonly<Record<string, string>> = { Aries:'♈',Taurus:'♉',Gemini:'♊',Cancer:'♋',Leo:'♌',Virgo:'♍',Libra:'♎',Scorpio:'♏',Sagittarius:'♐',Capricorn:'♑',Aquarius:'♒',Pisces:'♓' };
 
 export function SocialProfileExperience() {
   const {locale,messages}=useLocale(); const palette=usePalette(); const m=messages.socialUi; const c=messages.community;
-  const relationshipStatusLabel={single:c.single,married:c.married,prefer_not_to_say:c.private}; const relationshipIntentLabel={serious:c.serious,meet:c.meet,friendship:c.friendship};
+  const relationshipStatusLabel: Record<RelationshipStatus,string>={single:c.single,in_relationship:c.inRelationship,married:c.married,engaged:c.engaged,dating:c.datingStatus,divorced:c.divorced,separated:c.separated,widowed:c.widowed,complicated:c.complicated,platonic:c.platonic,prefer_not_to_say:c.private}; const relationshipIntentLabel={serious:c.serious,meet:c.meet,friendship:c.friendship};
   const { userId } = useLocalSearchParams<{ userId: string }>();
   const { session, user } = useAuth();
   const [profile, setProfile] = useState<PublicSocialProfile | null>(null);

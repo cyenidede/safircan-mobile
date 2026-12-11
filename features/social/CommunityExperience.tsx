@@ -25,7 +25,7 @@ const zodiacSymbols: Readonly<Record<string, string>> = { Aries:'\u2648',Taurus:
 
 export function CommunityExperience() {
   const {locale,messages}=useLocale(); const palette=usePalette(); const m=messages.community;
-  const statusOptions: Array<[RelationshipStatus,string]>=[['single',m.single],['married',m.married],['prefer_not_to_say',m.private]];
+  const statusOptions: Array<[RelationshipStatus,string]>=[['single',m.single],['in_relationship',m.inRelationship],['married',m.married],['engaged',m.engaged],['dating',m.datingStatus],['divorced',m.divorced],['separated',m.separated],['widowed',m.widowed],['complicated',m.complicated],['platonic',m.platonic],['prefer_not_to_say',m.private]];
   const intentOptions: Array<[RelationshipIntent,string]>=[['meet',m.meet],['serious',m.serious],['friendship',m.friendship]];
   const { loading: authLoading, session, user } = useAuth();
   const { notifications, refreshUnread } = useSocialNotifications();

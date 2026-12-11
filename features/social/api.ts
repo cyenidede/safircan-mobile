@@ -2,7 +2,7 @@ import { API_BASE_URL } from '@/lib/api';
 import { normalizeMessageTimestamp } from './messageTime';
 
 export type SocialUsage = { allowed: boolean; subscribed: boolean; freeMessagesUsed: number; freeMessagesRemaining: number };
-export type RelationshipStatus = 'single' | 'married' | 'prefer_not_to_say';
+export type RelationshipStatus = 'single' | 'in_relationship' | 'married' | 'engaged' | 'dating' | 'divorced' | 'separated' | 'widowed' | 'complicated' | 'platonic' | 'prefer_not_to_say';
 export type RelationshipIntent = 'meet' | 'serious' | 'friendship';
 export type PublicSocialProfile = { userId: string; handle: string | null; photoUrl: string | null; bio: string | null; sunSign?: string; age: number | null; city?: string; relationshipStatus: RelationshipStatus; relationshipIntent: RelationshipIntent; showZodiacSign?: boolean };
 export type SoulmateMatch = { score: number; categories: Array<{ id: string; label: string; score: number; level: string }> };
