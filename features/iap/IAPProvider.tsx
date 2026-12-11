@@ -8,10 +8,11 @@ import {
   productFromAppStoreId,
   type PremiumProductId,
 } from '@/constants/products';
+import { STAR_PACKAGE_APP_STORE_IDS, STAR_PACKAGES, starPackageFromAppStoreId } from '@/constants/star-packages';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useEntitlements } from '@/features/premium/EntitlementProvider';
-import { verifyPurchaseOnBackend } from './backend';
-import type { IAPContextValue, PurchaseResult, StoreProduct, StorePurchase } from './types';
+import { verifyPurchaseOnBackend, verifyStarPurchaseOnBackend } from './backend';
+import type { IAPContextValue, PurchaseResult, StoreProduct, StoreProductId, StorePurchase } from './types';
 
 type Subscription = { remove: () => void };
 type ExpoIapModule = {
@@ -21,7 +22,7 @@ type ExpoIapModule = {
   purchaseUpdatedListener: (listener: (purchase: StorePurchase) => void) => Subscription;
   purchaseErrorListener: (listener: () => void) => Subscription;
   requestPurchase: (options: { request: { apple: { sku: string; appAccountToken: string } }; type: 'in-app' | 'subs' }) => Promise<unknown>;
-  finishTransaction: (options: { purchase: StorePurchase; isConsumable: false }) => Promise<void>;
+  finishTransaction: (options: { purchase: StorePurchase; isConsumable: boolean }) => Promise<void>;
   restorePurchases: () => Promise<void>;
   getAvailablePurchases: () => Promise<StorePurchase[]>;
 };
@@ -42,9 +43,10 @@ export function IAPProvider({ children }: PropsWithChildren) {
   const activeRef = useRef(true);
   const [available, setAvailable] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [purchasing, setPurchasing] = useState<PremiumProductId | null>(null);
+  const [purchasing, setPurchasing] = useState<StoreProductId | null>(null);
   const [restoring, setRestoring] = useState(false);
-  const [products, setProducts] = useState<Partial<Record<PremiumProductId, StoreProduct>>>({});
+  const [starPurchaseVersion, setStarPurchaseVersion] = useState(0);
+  const [products, setProducts] = useState<Partial<Record<StoreProductId, StoreProduct>>>({});
 
   processPurchaseRef.current = async (purchase) => {
     const accessToken = session?.access_token;
@@ -69,6 +71,33 @@ export function IAPProvider({ children }: PropsWithChildren) {
     }
 
     const task = (async () => {
+      const starPackage =
+        starPackageFromAppStoreId(
+          purchase.productId,
+        );
+
+      if (starPackage) {
+        await verifyStarPurchaseOnBackend(
+          accessToken,
+          purchase,
+        );
+
+        await iap.finishTransaction({
+          purchase,
+          isConsumable: true,
+        });
+
+        setStarPurchaseVersion((current) => current + 1);
+
+        setPurchasing((current) =>
+          current === starPackage.id
+            ? null
+            : current,
+        );
+
+        return;
+      }
+
       await verifyPurchaseOnBackend(
         accessToken,
         purchase,
@@ -134,10 +163,10 @@ export function IAPProvider({ children }: PropsWithChildren) {
       });
       errorSubscriptionRef.current = iap.purchaseErrorListener(() => setPurchasing(null));
 
-      const inAppProductIds = APP_STORE_PRODUCT_IDS.filter(
+      const inAppProductIds = [...APP_STORE_PRODUCT_IDS.filter(
         (storeId) =>
           productFromAppStoreId(storeId)?.productType !== 'subscription',
-      );
+      ), ...STAR_PACKAGE_APP_STORE_IDS];
 
       const subscriptionProductIds = APP_STORE_PRODUCT_IDS.filter(
         (storeId) =>
@@ -163,9 +192,9 @@ export function IAPProvider({ children }: PropsWithChildren) {
         ...(subscriptionProducts ?? []),
       ];
 
-      const next: Partial<Record<PremiumProductId, StoreProduct>> = {};
+      const next: Partial<Record<StoreProductId, StoreProduct>> = {};
       fetched.forEach((storeProduct) => {
-        const product = productFromAppStoreId(storeProduct.id);
+        const product = productFromAppStoreId(storeProduct.id) ?? starPackageFromAppStoreId(storeProduct.id);
         if (product) {
           next[product.id] = {
             productId: product.id,
@@ -210,8 +239,10 @@ export function IAPProvider({ children }: PropsWithChildren) {
     };
   }, []);
 
-  const purchase = async (productId: PremiumProductId): Promise<PurchaseResult> => {
-    const product = PREMIUM_PRODUCTS[productId];
+  const purchase = async (productId: StoreProductId): Promise<PurchaseResult> => {
+    const product = productId in PREMIUM_PRODUCTS
+      ? PREMIUM_PRODUCTS[productId as PremiumProductId]
+      : STAR_PACKAGES[productId as keyof typeof STAR_PACKAGES];
     if (isExpoGo) return { ok: false, message: developmentBuildMessage };
     if (Platform.OS !== 'ios') return { ok: false, message: 'Satın alma şu anda yalnız iOS uygulamasında kullanılabilir.' };
     if (!session) return { ok: false, message: 'Satın almak için önce giriş yapmalısın.' };
@@ -263,11 +294,12 @@ export function IAPProvider({ children }: PropsWithChildren) {
     loading,
     purchasing,
     restoring,
+    starPurchaseVersion,
     products,
-    displayPrice: (productId) => products[productId]?.displayPrice ?? (__DEV__ ? PREMIUM_PRODUCTS[productId].prototypePrice : null),
+    displayPrice: (productId) => products[productId]?.displayPrice ?? (__DEV__ ? (productId in PREMIUM_PRODUCTS ? PREMIUM_PRODUCTS[productId as PremiumProductId].prototypePrice : STAR_PACKAGES[productId as keyof typeof STAR_PACKAGES].prototypePrice) : null),
     purchase,
     restorePurchases,
-  }), [available, loading, products, purchasing, restoring, session]);
+  }), [available, loading, products, purchasing, restoring, session, starPurchaseVersion]);
 
   return <IAPContext.Provider value={value}>{children}</IAPContext.Provider>;
 }

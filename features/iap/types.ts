@@ -1,15 +1,18 @@
 import type { PremiumProductId } from '@/constants/products';
+import type { StarPackageId } from '@/constants/star-packages';
 
-export type StoreProduct = { productId: PremiumProductId; appStoreProductId: string; displayPrice: string };
+export type StoreProductId = PremiumProductId | StarPackageId;
+export type StoreProduct = { productId: StoreProductId; appStoreProductId: string; displayPrice: string };
 export type StorePurchase = { transactionId: string; productId: string; purchaseToken?: string | null };
 export type PurchaseResult = { ok: true } | { ok: false; message: string };
 export type IAPContextValue = {
   available: boolean;
   loading: boolean;
-  purchasing: PremiumProductId | null;
+  purchasing: StoreProductId | null;
   restoring: boolean;
-  products: Partial<Record<PremiumProductId, StoreProduct>>;
-  displayPrice: (productId: PremiumProductId) => string | null;
-  purchase: (productId: PremiumProductId) => Promise<PurchaseResult>;
+  starPurchaseVersion: number;
+  products: Partial<Record<StoreProductId, StoreProduct>>;
+  displayPrice: (productId: StoreProductId) => string | null;
+  purchase: (productId: StoreProductId) => Promise<PurchaseResult>;
   restorePurchases: () => Promise<PurchaseResult>;
 };

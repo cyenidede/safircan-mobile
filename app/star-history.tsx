@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -10,8 +11,10 @@ import {
 } from 'react-native';
 
 import { Screen } from '@/components/Screen';
+import { STAR_PACKAGES, type StarPackageId } from '@/constants/star-packages';
 import { colors } from '@/constants/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useIAP } from '@/features/iap';
 import { getStarsBalance } from '@/features/questions/api';
 import {
   getStarTransactions,
@@ -20,6 +23,14 @@ import {
 } from '@/features/stars/api';
 import { useLocale, usePalette } from '@/localization';
 
+const STAR_PACKAGE_ORDER: readonly StarPackageId[] = [
+  'stars_50',
+  'stars_150',
+  'stars_500',
+  'stars_1000_bonus_50',
+  'stars_3000_bonus_100',
+  'stars_5000_bonus_200',
+];
 const SOURCE_LABELS_TR: Record<string, string> = {
   purchase: 'Yıldız Satın Alımı',
   ask_question: 'Safir’e Sor',
@@ -255,6 +266,7 @@ export default function StarHistoryScreen() {
   const { locale } = useLocale();
   const palette = usePalette();
   const { loading: authLoading, session } = useAuth();
+  const { displayPrice, purchase, purchasing, starPurchaseVersion } = useIAP();
 
   const isTr = locale === 'tr';
 
@@ -304,7 +316,7 @@ export default function StarHistoryScreen() {
   useFocusEffect(
     useCallback(() => {
       void load();
-    }, [load]),
+    }, [load, starPurchaseVersion]),
   );
 
   const loadMore = async () => {
@@ -346,6 +358,16 @@ export default function StarHistoryScreen() {
     }
   };
 
+  const handlePurchase = async (productId: StarPackageId) => {
+    const result = await purchase(productId);
+
+    if (!result.ok) {
+      Alert.alert(
+        isTr ? 'Satın Alma' : 'Purchase',
+        result.message,
+      );
+    }
+  };
   const archive =
     useMemo<ArchiveMonth[]>(() => {
       const months: ArchiveMonth[] = [];
@@ -538,6 +560,123 @@ export default function StarHistoryScreen() {
         </View>
       </View>
 
+      <View style={styles.storeSection}>
+        <View style={styles.storeHeader}>
+          <Text
+            style={[
+              styles.storeTitle,
+              { color: palette.navy },
+            ]}>
+            {isTr ? 'Yıldız Satın Al' : 'Buy Stars'}
+          </Text>
+
+          <Text
+            style={[
+              styles.storeDescription,
+              { color: palette.muted },
+            ]}>
+            {isTr
+              ? 'İhtiyacın olan Yıldız paketini seç. Satın alma Apple üzerinden güvenli şekilde tamamlanır.'
+              : 'Choose the Star package you need. Purchases are securely completed through Apple.'}
+          </Text>
+        </View>
+
+        <View style={styles.packageGrid}>
+          {STAR_PACKAGE_ORDER.map((productId) => {
+            const product = STAR_PACKAGES[productId];
+            const isPurchasing = purchasing === productId;
+            const hasBonus = product.bonusStars > 0;
+            const price =
+              displayPrice(productId) ??
+              product.prototypePrice;
+
+            return (
+              <View
+                key={productId}
+                style={[
+                  styles.packageCard,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: hasBonus
+                      ? colors.gold
+                      : palette.border,
+                  },
+                ]}>
+                {hasBonus ? (
+                  <View style={styles.bonusBadge}>
+                    <Text style={styles.bonusBadgeText}>
+                      +{product.bonusStars} {isTr ? 'HEDİYE' : 'BONUS'}
+                    </Text>
+                  </View>
+                ) : null}
+
+                <View style={styles.packageStarsRow}>
+                  <Ionicons
+                    color={colors.gold}
+                    name="star"
+                    size={20}
+                  />
+
+                  <Text
+                    style={[
+                      styles.packageStars,
+                      { color: palette.navy },
+                    ]}>
+                    {product.totalStars.toLocaleString(
+                      isTr ? 'tr-TR' : 'en-US',
+                    )}
+                  </Text>
+                </View>
+
+                <Text
+                  style={[
+                    styles.packageLabel,
+                    { color: palette.muted },
+                  ]}>
+                  {isTr ? 'Yıldız' : 'Stars'}
+                </Text>
+
+                <Text
+                  style={[
+                    styles.packagePrice,
+                    { color: palette.navy },
+                  ]}>
+                  {price}
+                </Text>
+
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={Boolean(purchasing)}
+                  onPress={() =>
+                    void handlePurchase(productId)
+                  }
+                  style={({ pressed }) => [
+                    styles.buyButton,
+                    {
+                      opacity:
+                        Boolean(purchasing) && !isPurchasing
+                          ? 0.45
+                          : pressed
+                            ? 0.82
+                            : 1,
+                    },
+                  ]}>
+                  {isPurchasing ? (
+                    <ActivityIndicator
+                      color={colors.white}
+                      size="small"
+                    />
+                  ) : (
+                    <Text style={styles.buyButtonText}>
+                      {isTr ? 'SATIN AL' : 'BUY'}
+                    </Text>
+                  )}
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      </View>
       <View style={styles.sectionHeader}>
         <View style={styles.sectionCopy}>
           <Text
@@ -928,6 +1067,92 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
 
+  storeSection: {
+    marginTop: 22,
+  },
+
+  storeHeader: {
+    gap: 6,
+    marginBottom: 14,
+  },
+
+  storeTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+  },
+
+  storeDescription: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
+
+  packageGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+
+  packageCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    minWidth: '47%',
+    padding: 16,
+    width: '47%',
+  },
+
+  bonusBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.gold,
+    borderRadius: 999,
+    marginBottom: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+
+  bonusBadgeText: {
+    color: '#173B68',
+    fontSize: 10,
+    fontWeight: '900',
+  },
+
+  packageStarsRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 7,
+  },
+
+  packageStars: {
+    fontSize: 22,
+    fontWeight: '900',
+  },
+
+  packageLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+
+  packagePrice: {
+    fontSize: 16,
+    fontWeight: '900',
+    marginTop: 12,
+  },
+
+  buyButton: {
+    alignItems: 'center',
+    backgroundColor: colors.sapphire,
+    borderRadius: 12,
+    justifyContent: 'center',
+    marginTop: 13,
+    minHeight: 42,
+    paddingHorizontal: 10,
+  },
+
+  buyButtonText: {
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: '900',
+  },
   balanceCard: {
     alignItems: 'center',
     borderRadius: 22,
