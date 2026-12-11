@@ -201,3 +201,25 @@ export const getUnreadSocialNotificationCount = async (token: string) => {
 export const markSocialNotificationsRead = (token: string, input: { type: 'soulmate_match' | 'private_message' | 'question_answered' | 'daily_mood_expired' | 'birthday'; entityId?: string }) => socialRequest<{ success: true; unreadCount: number }>(token, '/api/social/notifications', { method: 'PATCH', body: JSON.stringify(input) });
 export const registerSocialPushToken = (token: string, input: { token: string; platform: 'ios' | 'android'; deviceId: string }) => socialRequest<{ success: true }>(token, '/api/social/push-token', { method: 'PUT', body: JSON.stringify(input) });
 export const disableSocialPushToken = (token: string, deviceId: string) => socialRequest<{ success: true }>(token, '/api/social/push-token', { method: 'DELETE', body: JSON.stringify({ deviceId }) });
+
+export const getRisingZodiacGroup = (token: string) =>
+  socialRequest<{
+    success: true;
+    group: { sign: string; displayName: string };
+    messages: GroupMessage[];
+    usage: SocialUsage;
+  }>(token, '/api/social/rising-group');
+
+export const sendRisingZodiacGroupMessage = (token: string, body: string) =>
+  socialRequest<{
+    success: true;
+    messageId: string;
+    usage: SocialUsage;
+  }>(
+    token,
+    '/api/social/rising-group',
+    {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    },
+  );
