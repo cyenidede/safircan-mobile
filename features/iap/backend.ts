@@ -40,7 +40,7 @@ export async function verifyPurchaseOnBackend(
             'application/json',
         },
         body: JSON.stringify({
-          productId: product.id,
+          productId: product.entitlementProductId ?? product.id,
           appStoreProductId:
             product.appStoreProductId,
           transactionId: purchase.transactionId,
@@ -61,7 +61,7 @@ export async function verifyPurchaseOnBackend(
     if (
       !response.ok ||
       data.verified !== true ||
-      data.productId !== product.id
+      data.productId !== (product.entitlementProductId ?? product.id)
     ) {
       throw new Error(
         'verification_failed',
@@ -70,7 +70,7 @@ export async function verifyPurchaseOnBackend(
 
     return {
       verified: true,
-      productId: product.id,
+      productId: product.entitlementProductId ?? product.id,
     };
   } finally {
     clearTimeout(timeout);
@@ -138,7 +138,7 @@ export async function verifyStarPurchaseOnBackend(
     if (
       !response.ok ||
       data.verified !== true ||
-      data.productId !== product.id ||
+      data.productId !== (product.id) ||
       typeof data.creditedStars !== 'number' ||
       typeof data.balance !== 'number'
     ) {

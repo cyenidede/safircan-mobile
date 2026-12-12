@@ -1,10 +1,14 @@
-export type PremiumProductId = 'annual_forecast' | 'full_chart' | 'birth_time_rectification' | 'synastry' | 'messaging_subscription' | 'safircan_premium';
+export type PremiumProductId = 'annual_forecast' | 'full_chart' | 'birth_time_rectification' | 'synastry' | 'messaging_subscription' | 'safircan_premium' | 'safircan_premium_monthly' | 'safircan_premium_six_month' | 'safircan_premium_annual';
 
 export type PremiumProduct = {
   id: PremiumProductId;
   appStoreProductId?: string;
   title: string;
   prototypePrice: string;
+  entitlementProductId?: PremiumProductId;
+  originalPrice?: string;
+  discountLabel?: string;
+  monthlyEquivalent?: string;
   description: string;
   ctaLabel: string;
   badge?: string;
@@ -81,12 +85,22 @@ export const PREMIUM_PRODUCTS: Record<PremiumProductId, PremiumProduct> = {
   },
   safircan_premium: {
     id: 'safircan_premium',
-    // App Store Product ID, App Store Connect erişimi açılınca eklenecek.
     productType: 'subscription',
     title: 'SafirCan Premium',
     prototypePrice: 'Premium',
-    description: 'Profesyonel astrologlar için gelişmiş gökyüzü araçlarına erişim sağlar.',
-    ctaLabel: 'SAFİRCAN PREMIUM\'A GEÇ',
+    description: 'SafirCan Premium ortak üyelik entitlement kaydı.',
+    ctaLabel: 'SAFİRCAN PREMIUM',
+    features: [],
+  },
+  safircan_premium_monthly: {
+    id: 'safircan_premium_monthly',
+    entitlementProductId: 'safircan_premium',
+    productType: 'subscription',
+    appStoreProductId: 'com.safircan.app.premium.monthly',
+    title: 'Aylık Premium',
+    prototypePrice: '150 TL / ay',
+    description: 'SafirCan Premium ayrıcalıklarına aylık erişim.',
+    ctaLabel: 'AYLIK PREMIUM\'A GEÇ',
     features: [
       'Gezegen Saatleri',
       'Güncel Transit Gökyüzü',
@@ -94,6 +108,50 @@ export const PREMIUM_PRODUCTS: Record<PremiumProductId, PremiumProduct> = {
       'Tutulmalar',
       'Ay Boşlukta',
       'Astrolojik Takvim',
+    ],
+  },
+  safircan_premium_six_month: {
+    id: 'safircan_premium_six_month',
+    entitlementProductId: 'safircan_premium',
+    productType: 'subscription',
+    appStoreProductId: 'com.safircan.app.premium.six_month',
+    title: '6 Aylık Premium',
+    prototypePrice: '750 TL',
+    originalPrice: '1500 TL',
+    discountLabel: '%50 İndirim',
+    monthlyEquivalent: '125 TL / ay',
+    description: 'SafirCan Premium ayrıcalıklarına 6 aylık erişim.',
+    ctaLabel: '6 AYLIK PREMIUM\'A GEÇ',
+    features: [
+      'Gezegen Saatleri',
+      'Güncel Transit Gökyüzü',
+      'Retro Takvimi',
+      'Tutulmalar',
+      'Ay Boşlukta',
+      'Astrolojik Takvim',
+    ],
+  },
+  safircan_premium_annual: {
+    id: 'safircan_premium_annual',
+    entitlementProductId: 'safircan_premium',
+    productType: 'subscription',
+    appStoreProductId: 'com.safircan.app.premium.annual',
+    title: 'Yıllık Premium',
+    prototypePrice: '1200 TL',
+    originalPrice: '2400 TL',
+    discountLabel: '%50 İndirim',
+    monthlyEquivalent: '100 TL / ay',
+    badge: 'EN AVANTAJLI',
+    description: 'SafirCan Premium ayrıcalıklarına yıllık erişim ve yıllık üyeliğe özel ek ödüller.',
+    ctaLabel: 'YILLIK PREMIUM\'A GEÇ',
+    features: [
+      'Gezegen Saatleri',
+      'Güncel Transit Gökyüzü',
+      'Retro Takvimi',
+      'Tutulmalar',
+      'Ay Boşlukta',
+      'Astrolojik Takvim',
+      'Yıllık üyeliğe özel ek ödüller',
     ],
   },
   messaging_subscription: {
@@ -119,7 +177,9 @@ export function productFromAppStoreId(appStoreProductId: string) {
 }
 
 export const PREMIUM_PRODUCT_ORDER: readonly PremiumProductId[] = [
-  'safircan_premium',
+  'safircan_premium_annual',
+  'safircan_premium_six_month',
+  'safircan_premium_monthly',
   'annual_forecast',
   'full_chart',
   'synastry',

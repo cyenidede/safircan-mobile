@@ -36,6 +36,21 @@ function ProductCard({
         <Text style={[styles.productTitle,{color:palette.navy}]}>{product.title}</Text>
         {displayPrice ? <Text style={[styles.price,{color:highlighted?palette.gold:palette.sapphire}]}>{displayPrice}</Text> : null}
       </View>
+      {product.originalPrice || product.discountLabel || product.monthlyEquivalent ? (
+        <View style={styles.priceMetaRow}>
+          {product.originalPrice ? (
+            <Text style={[styles.originalPrice,{color:palette.muted}]}>{product.originalPrice}</Text>
+          ) : null}
+          {product.discountLabel ? (
+            <View style={styles.discountBadge}>
+              <Text style={styles.discountBadgeText}>{product.discountLabel}</Text>
+            </View>
+          ) : null}
+          {product.monthlyEquivalent ? (
+            <Text style={[styles.monthlyEquivalent,{color:palette.sapphire}]}>{product.monthlyEquivalent}</Text>
+          ) : null}
+        </View>
+      ) : null}
       <Text style={[styles.productDescription,{color:palette.muted}]}>{product.description}</Text>
       <View style={styles.featureList}>
         {product.features.map((feature) => (
@@ -73,6 +88,15 @@ export default function PremiumScreen() {
     ? m.included.replace('{feature}',selectedFeature)
     : null;
   const localizedProduct=(product:PremiumProduct):PremiumProduct=>{
+    if (product.id === 'safircan_premium_monthly') {
+      return {...product,title:m.premiumMonthlyTitle,description:m.premiumMonthlyDescription,ctaLabel:m.premiumMonthlyCta};
+    }
+    if (product.id === 'safircan_premium_six_month') {
+      return {...product,title:m.premiumSixMonthTitle,description:m.premiumSixMonthDescription,ctaLabel:m.premiumSixMonthCta};
+    }
+    if (product.id === 'safircan_premium_annual') {
+      return {...product,title:m.premiumAnnualTitle,description:m.premiumAnnualDescription,ctaLabel:m.premiumAnnualCta,badge:m.premiumAnnualBadge};
+    }
     const prefix=product.id==='safircan_premium'?'safircanPremium':product.id==='annual_forecast'?'annual':product.id==='full_chart'?'full':product.id==='synastry'?'synastry':product.id==='messaging_subscription'?'messaging':'rectification';
     const title=m[`${prefix}Title` as keyof typeof m] as string; const description=m[`${prefix}Description` as keyof typeof m] as string; const ctaLabel=m[`${prefix}Cta` as keyof typeof m] as string;
     const featuresKey=`${prefix}Features` as keyof typeof m; const features=featuresKey in m?(m[featuresKey] as string).split('|'):product.features;
@@ -114,7 +138,7 @@ export default function PremiumScreen() {
             <ProductCard
               key={product.id}
               product={localizedProduct(product)}
-              highlighted={product.id === 'full_chart'}
+              highlighted={product.id === 'safircan_premium_annual'}
               displayPrice={displayPrice(product.id)}
               onSelect={() => { void purchase(product.id).then((result) => { if (!result.ok) setNotice(m.purchaseError); }); }}
             />
@@ -170,6 +194,11 @@ const styles = StyleSheet.create({
   productTitle: { color: colors.navy, flex: 1, fontSize: 22, fontWeight: '800', lineHeight: 28 },
   price: { color: colors.sapphire, fontSize: 21, fontWeight: '900' },
   highlightedPrice: { color: colors.gold },
+  priceMetaRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  originalPrice: { fontSize: 14, fontWeight: '700', textDecorationLine: 'line-through' },
+  discountBadge: { backgroundColor: colors.gold, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+  discountBadgeText: { color: colors.white, fontSize: 12, fontWeight: '900' },
+  monthlyEquivalent: { fontSize: 14, fontWeight: '800' },
   productDescription: { color: colors.muted, fontSize: 15, lineHeight: 22 },
   featureList: { gap: 9 },
   featureRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 9 },

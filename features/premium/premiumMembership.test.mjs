@@ -166,3 +166,57 @@ test(
     );
   },
 );
+test(
+  'SafirCan Premium exposes monthly six-month and annual mobile plans',
+  () => {
+    assert.match(
+      productsSource,
+      /safircan_premium_monthly:\s*\{[\s\S]*?appStoreProductId:\s*'com\.safircan\.app\.premium\.monthly'[\s\S]*?prototypePrice:\s*'150 TL \/ ay'/,
+    );
+
+    assert.match(
+      productsSource,
+      /safircan_premium_six_month:\s*\{[\s\S]*?appStoreProductId:\s*'com\.safircan\.app\.premium\.six_month'[\s\S]*?prototypePrice:\s*'750 TL'/,
+    );
+
+    assert.match(
+      productsSource,
+      /safircan_premium_annual:\s*\{[\s\S]*?appStoreProductId:\s*'com\.safircan\.app\.premium\.annual'[\s\S]*?prototypePrice:\s*'1200 TL'/,
+    );
+  },
+);
+
+test(
+  'SafirCan Premium plan pricing shows approved discount structure',
+  () => {
+    assert.match(
+      productsSource,
+      /safircan_premium_six_month:[\s\S]*?originalPrice:\s*'1500 TL'[\s\S]*?discountLabel:\s*'%50 İndirim'[\s\S]*?monthlyEquivalent:\s*'125 TL \/ ay'/,
+    );
+
+    assert.match(
+      productsSource,
+      /safircan_premium_annual:[\s\S]*?originalPrice:\s*'2400 TL'[\s\S]*?discountLabel:\s*'%50 İndirim'[\s\S]*?monthlyEquivalent:\s*'100 TL \/ ay'/,
+    );
+  },
+);
+
+test(
+  'all mobile SafirCan Premium plans map to one safircan_premium backend entitlement',
+  () => {
+    assert.match(
+      productsSource,
+      /safircan_premium_monthly:\s*\{[\s\S]*?entitlementProductId:\s*'safircan_premium'/,
+    );
+
+    assert.match(
+      productsSource,
+      /safircan_premium_six_month:\s*\{[\s\S]*?entitlementProductId:\s*'safircan_premium'/,
+    );
+
+    assert.match(
+      productsSource,
+      /safircan_premium_annual:\s*\{[\s\S]*?entitlementProductId:\s*'safircan_premium'/,
+    );
+  },
+);
