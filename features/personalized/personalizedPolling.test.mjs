@@ -29,7 +29,7 @@ test('terminal, locked and error responses stop polling', () => { assert.match(h
 test('background, blur and unmount cancel timers and requests', () => { assert.match(hook, /next !== 'active'\) cancelAll\(\)/); assert.match(hook, /return \(\) => \{\s*focusedRef\.current = false;\s*cancelAll\(\)/); assert.match(hook, /mountedRef\.current = false/); assert.match(hook, /clearTimeout\(timer\)/); });
 test('foreground and focus perform a fresh GET before resuming', () => { assert.match(hook, /else if \(!wasActive && focusedRef\.current\) refreshAll\(\)/); assert.match(hook, /focusedRef\.current = true;[\s\S]+refreshAll\(\)/); assert.match(hook, /loadKind\(kind, true\)/); });
 test('manual refresh resets the bounded polling window', () => { assert.match(hook, /const refresh = useCallback\(\(kind: PersonalizedKind\) => loadKind\(kind, true\)/); });
-test('weekly, monthly and Sky timers are isolated', () => { for (const kind of ['weekly', 'monthly', 'sky_answer']) assert.match(hook, new RegExp(`${kind}: createPersonalizedPollingGate\\(\\)`)); assert.match(hook, /Partial<Record<PersonalizedKind, ReturnType<typeof setTimeout>>>/); });
+test('weekly, monthly, Sky and daily whisper timers are isolated', () => { for (const kind of ['weekly', 'monthly', 'sky_answer', 'daily_whisper']) assert.match(hook, new RegExp(`${kind}: createPersonalizedPollingGate\\(\\)`)); assert.match(hook, /Partial<Record<PersonalizedKind, ReturnType<typeof setTimeout>>>/); });
 test('authorization failures behaviorally require account-wide cancellation with no retry', () => {
   const initial = stateMachine.emptyPersonalizedState();
   for (const failure of ['auth_required', 'account_unavailable']) {
@@ -40,7 +40,7 @@ test('authorization failures behaviorally require account-wide cancellation with
 });
 test('generation invalidation behaviorally blocks every stale late response', () => {
   const gate = stateMachine.createPersonalizedGenerationGate();
-  const tickets = Object.fromEntries(['weekly', 'monthly', 'sky_answer'].map((kind) => [kind, gate.current(kind)]));
+  const tickets = Object.fromEntries(['weekly', 'monthly', 'sky_answer', 'daily_whisper'].map((kind) => [kind, gate.current(kind)]));
   gate.invalidateAll();
-  for (const kind of ['weekly', 'monthly', 'sky_answer']) assert.equal(gate.isCurrent(kind, tickets[kind]), false);
+  for (const kind of ['weekly', 'monthly', 'sky_answer', 'daily_whisper']) assert.equal(gate.isCurrent(kind, tickets[kind]), false);
 });

@@ -13,7 +13,7 @@ import {
   type PersonalizedLocale,
 } from './domain';
 
-const personalizedKinds: readonly PersonalizedKind[] = ['weekly', 'monthly', 'sky_answer'];
+const personalizedKinds: readonly PersonalizedKind[] = ['weekly', 'monthly', 'sky_answer', 'daily_whisper'];
 export type PersonalizedFailure = 'auth_required' | 'account_unavailable' | 'temporary_unavailable' | 'network';
 type KindState = { data: PersonalizedCurrent | null; loading: boolean; error: 'temporary_unavailable' | 'network' | null };
 export type PersonalizedState = Record<PersonalizedKind, KindState>;
@@ -23,6 +23,7 @@ export function emptyPersonalizedState(): PersonalizedState {
     weekly: { data: null, loading: false, error: null },
     monthly: { data: null, loading: false, error: null },
     sky_answer: { data: null, loading: false, error: null },
+    daily_whisper: { data: null, loading: false, error: null },
   };
 }
 
@@ -46,7 +47,7 @@ export function transitionPersonalizedFailure(current: PersonalizedState, kind: 
 }
 
 export function createPersonalizedGenerationGate() {
-  const values: Record<PersonalizedKind, number> = { weekly: 0, monthly: 0, sky_answer: 0 };
+  const values: Record<PersonalizedKind, number> = { weekly: 0, monthly: 0, sky_answer: 0, daily_whisper: 0 };
   return {
     current: (kind: PersonalizedKind) => values[kind],
     isCurrent: (kind: PersonalizedKind, ticket: number) => values[kind] === ticket,
@@ -69,6 +70,7 @@ export function usePersonalizedCurrent(accessToken: string | undefined, locale: 
     weekly: createPersonalizedPollingGate(),
     monthly: createPersonalizedPollingGate(),
     sky_answer: createPersonalizedPollingGate(),
+    daily_whisper: createPersonalizedPollingGate(),
   });
 
   const cancelKind = useCallback((kind: PersonalizedKind, resetWindow = true) => {

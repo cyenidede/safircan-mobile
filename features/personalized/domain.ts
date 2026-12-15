@@ -1,9 +1,10 @@
-export type PersonalizedKind = 'weekly' | 'monthly' | 'sky_answer';
+export type PersonalizedKind = 'weekly' | 'monthly' | 'sky_answer' | 'daily_whisper';
 export type PersonalizedStatus = 'preview_ready' | 'processing' | 'ready' | 'unavailable';
 export type PersonalizedLocale = 'tr' | 'en';
 
 export type StandardPreview = { headline: string; summary: string };
 export type SkyPreview = { headline: string; hint: string };
+export type DailyWhisperPreview = { headline: string; message: string };
 export type WeeklyResult = {
   preview: StandardPreview;
   overview: string;
@@ -35,7 +36,11 @@ export type SkyAnswerResult = {
     timeWindow?: { startDate: string; endDate?: string; label: string };
   };
 };
-export type PersonalizedFullResult = WeeklyResult | MonthlyResult | SkyAnswerResult;
+export type DailyWhisperResult = {
+  preview: DailyWhisperPreview;
+  message: string;
+};
+export type PersonalizedFullResult = WeeklyResult | MonthlyResult | SkyAnswerResult | DailyWhisperResult;
 export type PersonalizedContent = {
   periodKey: string;
   periodStart: string;
@@ -43,7 +48,7 @@ export type PersonalizedContent = {
   timezone: string;
   locale: PersonalizedLocale;
   state: PersonalizedStatus;
-  preview: StandardPreview | SkyPreview;
+  preview: StandardPreview | SkyPreview | DailyWhisperPreview;
   fullResult?: PersonalizedFullResult;
 };
 export type PersonalizedCurrent = {
@@ -54,7 +59,7 @@ export type PersonalizedCurrent = {
   content: PersonalizedContent;
 };
 
-const kinds = new Set<PersonalizedKind>(['weekly', 'monthly', 'sky_answer']);
+const kinds = new Set<PersonalizedKind>(['weekly', 'monthly', 'sky_answer', 'daily_whisper']);
 const statuses = new Set<PersonalizedStatus>(['preview_ready', 'processing', 'ready', 'unavailable']);
 const locales = new Set<PersonalizedLocale>(['tr', 'en']);
 
@@ -83,6 +88,10 @@ function isStandardPreview(value: unknown): value is StandardPreview {
 
 function isSkyPreview(value: unknown): value is SkyPreview {
   return isPlainObject(value) && hasExactKeys(value, ['headline', 'hint']) && isText(value.headline) && isText(value.hint);
+}
+
+function isDailyWhisperPreview(value: unknown): value is DailyWhisperPreview {
+  return isPlainObject(value) && hasExactKeys(value, ['headline', 'message']) && isText(value.headline) && isText(value.message);
 }
 
 function isTitleDetail(value: unknown) {
@@ -128,6 +137,14 @@ export function isSkyAnswerResult(value: unknown): value is SkyAnswerResult {
     (!Object.hasOwn(full, 'timeWindow') || isTimeWindow(full.timeWindow));
 }
 
+export function isDailyWhisperResult(value: unknown): value is DailyWhisperResult {
+  return isPlainObject(value) &&
+    hasExactKeys(value, ['preview', 'message']) &&
+    isDailyWhisperPreview(value.preview) &&
+    isText(value.message) &&
+    value.preview.message === value.message;
+}
+
 export function parsePersonalizedCurrent(value: unknown): PersonalizedCurrent {
   if (!isPlainObject(value) || !hasExactKeys(value, ['success', 'kind', 'status', 'access', 'content']) || value.success !== true ||
       !kinds.has(value.kind as PersonalizedKind) || !statuses.has(value.status as PersonalizedStatus) ||
@@ -139,12 +156,22 @@ export function parsePersonalizedCurrent(value: unknown): PersonalizedCurrent {
   const status = value.status as PersonalizedStatus;
   const content = value.content;
   const unlocked = value.access.unlocked;
-  const validPreview = kind === 'sky_answer' ? isSkyPreview(content.preview) : isStandardPreview(content.preview);
+  const validPreview = kind === 'sky_answer'
+    ? isSkyPreview(content.preview)
+    : kind === 'daily_whisper'
+      ? isDailyWhisperPreview(content.preview)
+      : isStandardPreview(content.preview);
   if (!isText(content.periodKey) || !isText(content.periodStart) || !isText(content.periodEnd) || !isText(content.timezone) ||
       !locales.has(content.locale as PersonalizedLocale) || content.state !== status || !validPreview) throw new Error('invalid_personalized_response');
   const hasFullResult = Object.hasOwn(content, 'fullResult');
   if (status === 'ready') {
-    const validFullResult = kind === 'weekly' ? isWeeklyResult(content.fullResult) : kind === 'monthly' ? isMonthlyResult(content.fullResult) : isSkyAnswerResult(content.fullResult);
+    const validFullResult = kind === 'weekly'
+      ? isWeeklyResult(content.fullResult)
+      : kind === 'monthly'
+        ? isMonthlyResult(content.fullResult)
+        : kind === 'daily_whisper'
+          ? isDailyWhisperResult(content.fullResult)
+          : isSkyAnswerResult(content.fullResult);
     if (!unlocked || !hasFullResult || !validFullResult) throw new Error('invalid_personalized_response');
   } else if (hasFullResult || ((status === 'processing' || status === 'unavailable') && !unlocked)) {
     throw new Error('invalid_personalized_response');

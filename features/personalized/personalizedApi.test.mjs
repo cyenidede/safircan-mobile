@@ -17,24 +17,26 @@ const apiSource = read('./api.ts');
 
 const standardPreview = { headline: 'Headline', summary: 'Summary' };
 const skyPreview = { headline: 'Question', hint: 'Hint' };
+const whisperPreview = { headline: 'Bugünün Safir Fısıltısı', message: 'Canonical whisper' };
 const weeklyMinimal = { preview: standardPreview, overview: 'Overview', mainTheme: { title: 'Theme', detail: 'Detail' }, importantDates: [], closing: 'Closing' };
 const monthlyMinimal = { preview: standardPreview, overview: 'Overview', mainThemes: [], importantWindows: [], closing: 'Closing' };
 const skyMinimal = { preview: skyPreview, full: { theme: 'Theme', answer: 'Answer', whyNow: 'Why', focus: 'Focus' } };
+const whisperMinimal = { preview: whisperPreview, message: 'Canonical whisper' };
 
 function response(kind, status, unlocked, fullResult) {
-  const preview = kind === 'sky_answer' ? skyPreview : standardPreview;
+  const preview = kind === 'sky_answer' ? skyPreview : kind === 'daily_whisper' ? whisperPreview : standardPreview;
   const content = { periodKey: 'period', periodStart: 'start', periodEnd: 'end', timezone: 'Europe/Istanbul', locale: 'tr', state: status, preview };
   if (fullResult !== undefined) content.fullResult = fullResult;
   return { success: true, kind, status, access: { unlocked }, content };
 }
 function validReady(kind) {
-  return response(kind, 'ready', true, kind === 'weekly' ? weeklyMinimal : kind === 'monthly' ? monthlyMinimal : skyMinimal);
+  return response(kind, 'ready', true, kind === 'weekly' ? weeklyMinimal : kind === 'monthly' ? monthlyMinimal : kind === 'daily_whisper' ? whisperMinimal : skyMinimal);
 }
 function rejects(value) { assert.throws(() => domain.parsePersonalizedCurrent(value), /invalid_personalized_response/); }
 
 test('locked preview_ready parses', () => assert.equal(domain.parsePersonalizedCurrent(response('weekly', 'preview_ready', false)).status, 'preview_ready'));
 test('authorized processing parses', () => assert.equal(domain.parsePersonalizedCurrent(response('monthly', 'processing', true)).status, 'processing'));
-test('weekly, monthly and Sky ready parse', () => ['weekly', 'monthly', 'sky_answer'].forEach((kind) => assert.equal(domain.parsePersonalizedCurrent(validReady(kind)).kind, kind)));
+test('weekly, monthly, Sky and daily whisper ready parse', () => ['weekly', 'monthly', 'sky_answer', 'daily_whisper'].forEach((kind) => assert.equal(domain.parsePersonalizedCurrent(validReady(kind)).kind, kind)));
 test('authorized unavailable parses', () => assert.equal(domain.parsePersonalizedCurrent(response('sky_answer', 'unavailable', true)).status, 'unavailable'));
 test('unknown kind and status reject', () => { rejects({ ...response('weekly', 'preview_ready', false), kind: 'daily' }); rejects({ ...response('weekly', 'preview_ready', false), status: 'queued' }); });
 test('missing fields and state mismatch reject', () => { const missing = response('weekly', 'preview_ready', false); delete missing.content.periodKey; rejects(missing); const mismatch = response('weekly', 'preview_ready', false); mismatch.content.state = 'processing'; rejects(mismatch); });
@@ -103,4 +105,37 @@ test('401, 403, 503 and network failures propagate without fallback data', async
 test('malformed API fullResult rejects', async () => {
   const client = loadTs(apiSource, (name) => name === './domain' ? domain : { requestJson: async () => response('weekly', 'ready', true, { ...weeklyMinimal, evidence: [] }) });
   await assert.rejects(client.getPersonalizedCurrent('weekly', 'tr', 'token'), /invalid_personalized_response/);
+});
+
+test('daily whisper requires canonical preview/message equality', () => {
+  assert.equal(domain.isDailyWhisperResult(whisperMinimal), true);
+
+  const mismatch = {
+    preview: {
+      headline: 'Bugünün Safir Fısıltısı',
+      message: 'Seed whisper',
+    },
+    message: 'Canonical whisper',
+  };
+
+  assert.equal(domain.isDailyWhisperResult(mismatch), false);
+  rejects(response('daily_whisper', 'ready', true, mismatch));
+});
+test('daily whisper stays free and ready UI uses only canonical result', () => {
+  const home = read('./PersonalizedHomeSection.tsx');
+
+  assert.match(
+    home,
+    /item\.status === 'preview_ready' && kind !== 'daily_whisper'/,
+  );
+
+  assert.match(
+    home,
+    /kind !== 'daily_whisper' \|\| item\.status !== 'ready'/,
+  );
+
+  assert.match(
+    home,
+    /\(item\.content\.fullResult as DailyWhisperResult\)\.message/,
+  );
 });

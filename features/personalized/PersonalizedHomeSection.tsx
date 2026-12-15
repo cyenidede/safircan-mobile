@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { colors } from '@/constants/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useLocale, usePalette } from '@/localization';
-import type { MonthlyResult, PersonalizedCurrent, PersonalizedKind, SkyAnswerResult, WeeklyResult } from './domain';
+import type { DailyWhisperResult, MonthlyResult, PersonalizedCurrent, PersonalizedKind, SkyAnswerResult, WeeklyResult } from './domain';
 import { usePersonalizedCurrent } from './usePersonalizedCurrent';
 
 type Messages = ReturnType<typeof useLocale>['messages']['personalized'];
@@ -92,16 +92,21 @@ function SkyFull({ result, messages, color }: { result: SkyAnswerResult; message
 
 function StatusContent({ item, kind, messages, onRefresh, color }: { item: PersonalizedCurrent; kind: PersonalizedKind; messages: Messages; onRefresh: () => void; color: string }) {
   const { locale } = useLocale();
-  const previewText = kind === 'sky_answer' ? (item.content.preview as { hint: string }).hint : (item.content.preview as { summary: string }).summary;
+  const previewText = kind === 'sky_answer'
+    ? (item.content.preview as { hint: string }).hint
+    : kind === 'daily_whisper'
+      ? (item.content.preview as { message: string }).message
+      : (item.content.preview as { summary: string }).summary;
   return <>
     <Text selectable style={[styles.cardTitle, { color }]}>{localizeAstrologyText(item.content.preview.headline, locale)}</Text>
-    <Text selectable style={styles.preview}>{localizeAstrologyText(previewText, locale)}</Text>
+    {kind !== 'daily_whisper' || item.status !== 'ready' ? <Text selectable style={styles.preview}>{localizeAstrologyText(previewText, locale)}</Text> : null}
     {item.status === 'processing' ? <Text style={styles.status}>{messages.processing}</Text> : null}
     {item.status === 'unavailable' ? <><Text style={styles.status}>{messages.unavailable}</Text><ActionButton label={messages.checkAgain} onPress={onRefresh} /></> : null}
-    {item.status === 'preview_ready' ? <ActionButton label={kind === 'sky_answer' ? messages.openSky : messages.explorePremium} onPress={() => router.push(kind === 'sky_answer' ? '/ask' : '/premium')} /> : null}
+    {item.status === 'preview_ready' && kind !== 'daily_whisper' ? <ActionButton label={kind === 'sky_answer' ? messages.openSky : messages.explorePremium} onPress={() => router.push(kind === 'sky_answer' ? '/ask' : '/premium')} /> : null}
     {item.status === 'ready' && kind === 'weekly' ? <WeeklyFull result={item.content.fullResult as WeeklyResult} messages={messages} color={color} /> : null}
     {item.status === 'ready' && kind === 'monthly' ? <MonthlyFull result={item.content.fullResult as MonthlyResult} messages={messages} color={color} /> : null}
     {item.status === 'ready' && kind === 'sky_answer' ? <SkyFull result={item.content.fullResult as SkyAnswerResult} messages={messages} color={color} /> : null}
+    {item.status === 'ready' && kind === 'daily_whisper' ? <Text selectable style={[styles.whisperMessage, { color }]}>{localizeAstrologyText((item.content.fullResult as DailyWhisperResult).message, locale)}</Text> : null}
   </>;
 }
 
@@ -121,12 +126,15 @@ export function PersonalizedHomeSection() {
   </View>;
   const periodState = state[period];
   const skyState = state.sky_answer;
+  const whisperState = state.daily_whisper;
   const renderCardBody = (kind: PersonalizedKind, value: typeof periodState) => {
     if (value.loading && !value.data) return <ActivityIndicator color={colors.sapphire} />;
     if (value.error) return <><Text style={styles.status}>{value.error === 'temporary_unavailable' ? messages.personalized.unavailable : messages.personalized.loadError}</Text><ActionButton label={messages.personalized.checkAgain} onPress={() => void refresh(kind)} /></>;
     return value.data ? <StatusContent item={value.data} kind={kind} messages={messages.personalized} onRefresh={() => void refresh(kind)} color={palette.navy} /> : null;
   };
   return <View style={styles.section}>
+    <Text style={[styles.whisperHeading, { color: palette.navy }]}>{locale === 'tr' ? 'Bugünün Safir Fısıltısı' : "Today's Safir Whisper"}</Text>
+    <View style={[styles.whisperCard, { backgroundColor: palette.sapphireSoft, borderColor: palette.border }]}>{renderCardBody('daily_whisper', whisperState)}</View>
     <Text style={[styles.heading, { color: palette.navy }]}>{messages.personalized.title}</Text>
     <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: palette.sapphireSoft }]}>
       {(['weekly', 'monthly'] as const).map((kind) => <Pressable key={kind} accessibilityRole="tab" accessibilityState={{ selected: period === kind }} onPress={() => setPeriod(kind)} style={[styles.segment, period === kind && styles.segmentSelected]}><Text style={[styles.segmentText, period === kind && styles.segmentTextSelected]}>{kind === 'weekly' ? messages.personalized.weekly : messages.personalized.monthly}</Text></Pressable>)}
@@ -138,9 +146,9 @@ export function PersonalizedHomeSection() {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 8 }, heading: { fontSize: 16, fontWeight: '800' },
+  section: { gap: 8 }, heading: { fontSize: 16, fontWeight: '800' }, whisperHeading: { fontSize: 18, fontWeight: '900', marginTop: 2 },
   segmented: { borderRadius: 11, flexDirection: 'row', padding: 3 }, segment: { alignItems: 'center', borderRadius: 9, flex: 1, minHeight: 32, justifyContent: 'center' }, segmentSelected: { backgroundColor: colors.sapphire }, segmentText: { color: colors.sapphire, fontSize: 13, fontWeight: '700' }, segmentTextSelected: { color: colors.white },
-  card: { borderCurve: 'continuous', borderRadius: 22, borderWidth: 1, gap: 12, minHeight: 92, padding: 18 }, cardTitle: { fontSize: 18, fontWeight: '800', lineHeight: 24 }, preview: { color: colors.muted, fontSize: 15, lineHeight: 22 }, status: { color: colors.muted, fontSize: 14, fontWeight: '600', lineHeight: 20 },
+  card: { borderCurve: 'continuous', borderRadius: 22, borderWidth: 1, gap: 12, minHeight: 92, padding: 18 }, whisperCard: { borderCurve: 'continuous', borderRadius: 22, borderWidth: 1, gap: 10, minHeight: 104, padding: 18 }, cardTitle: { fontSize: 18, fontWeight: '800', lineHeight: 24 }, preview: { color: colors.muted, fontSize: 15, lineHeight: 22 }, status: { color: colors.muted, fontSize: 14, fontWeight: '600', lineHeight: 20 },
   action: { alignItems: 'center', alignSelf: 'flex-start', backgroundColor: colors.sapphire, borderRadius: 13, flexDirection: 'row', gap: 4, minHeight: 44, paddingHorizontal: 14 }, actionText: { color: colors.white, fontSize: 14, fontWeight: '800' }, pressed: { opacity: 0.68 },
-  result: { gap: 14 }, textBlock: { gap: 4 }, blockTitle: { fontSize: 15, fontWeight: '800', lineHeight: 21 }, body: { fontSize: 15, lineHeight: 23 },
+  result: { gap: 14 }, whisperMessage: { fontSize: 16, fontWeight: '700', lineHeight: 24 }, textBlock: { gap: 4 }, blockTitle: { fontSize: 15, fontWeight: '800', lineHeight: 21 }, body: { fontSize: 15, lineHeight: 23 },
 });
