@@ -51,6 +51,12 @@ const TASK_ICONS:
     moon_center_explore: '☾',
   };
 
+function streakCycleProgress(currentStreak: number) {
+  if (currentStreak <= 0) return 0;
+  const remainder = currentStreak % 7;
+  return remainder === 0 ? 7 : remainder;
+}
+
 export default function SafirTasksScreen() {
   const { locale } = useLocale();
   const palette = usePalette();
@@ -355,6 +361,13 @@ export default function SafirTasksScreen() {
                         : 'day streak'}
                     </Text>
                   ) : null}
+                  {task.recurrence === 'daily' ? (
+                    <Text style={styles.streakBonus}>
+                      {isTr
+                        ? `7 günlük bonus: ${streakCycleProgress(task.currentStreak)}/7 • +10 Yıldız`
+                        : `7-day bonus: ${streakCycleProgress(task.currentStreak)}/7 • +10 Stars`}
+                    </Text>
+                  ) : null}
 
                   {task.rewardAmount > 0 ? (
                     <Text
@@ -512,6 +525,11 @@ const styles = StyleSheet.create({
   },
   streak: {
     color: '#B06720',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  streakBonus: {
+    color: colors.gold,
     fontSize: 13,
     fontWeight: '800',
   },

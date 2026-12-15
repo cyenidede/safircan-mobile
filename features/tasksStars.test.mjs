@@ -429,6 +429,16 @@ test(
       /profile_complete:[\s\S]*?'\/profile-edit'/,
     );
 
+    assert.match(
+      tasksScreen,
+      /function streakCycleProgress\(currentStreak: number\)/,
+    );
+
+    assert.match(
+      tasksScreen,
+      /7 günlük bonus:[\s\S]*?\/7[\s\S]*?\+10 Yıldız/,
+    );
+
     assert.doesNotMatch(
       tasksScreen,
       /fetch\(/,

@@ -24,6 +24,7 @@ import {
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getAstrologyEducation } from '@/features/education/api';
 import { useEntitlements } from '@/features/premium/EntitlementProvider';
+import { getPreferences } from '@/features/settings/api';
 import { PersonalizedHomeSection } from '@/features/personalized/PersonalizedHomeSection';
 import { getDailyMood, type DailyMoodCode } from '@/features/mood/api';
 import { formatUnreadBadge, useSocialNotifications } from '@/features/social/SocialNotificationProvider';
@@ -55,6 +56,43 @@ const ZODIAC_TR: Record<string, string> = {
 };
 
 
+function homeGreeting(timezone: string | null, isTr: boolean) {
+  const fallbackTimezone =
+    Intl.DateTimeFormat().resolvedOptions().timeZone ||
+    'Europe/Istanbul';
+
+  let hour = new Date().getHours();
+
+  try {
+    const hourText = new Intl.DateTimeFormat('en-US', {
+      hour: '2-digit',
+      hour12: false,
+      timeZone: timezone || fallbackTimezone,
+    }).format(new Date());
+
+    const parsedHour = Number.parseInt(hourText, 10);
+
+    if (Number.isFinite(parsedHour)) {
+      hour = parsedHour % 24;
+    }
+  } catch {
+    // Fall back to the device-local hour if an invalid timezone slips through.
+  }
+
+  if (hour >= 5 && hour < 12) {
+    return isTr ? 'Günaydın' : 'Good morning';
+  }
+
+  if (hour >= 12 && hour < 17) {
+    return isTr ? 'Merhaba' : 'Hello';
+  }
+
+  if (hour >= 17 && hour < 22) {
+    return isTr ? 'İyi akşamlar' : 'Good evening';
+  }
+
+  return isTr ? 'İyi geceler' : 'Good night';
+}
 const MOOD_DISPLAY: Record<DailyMoodCode, { emoji: string; tr: string; en: string }> = {
   happy: { emoji: '\u{1F604}', tr: 'Mutlu', en: 'Happy' },
   in_love: { emoji: '\u{1F970}', tr: 'A\u015f\u0131k', en: 'In Love' },
@@ -90,6 +128,7 @@ export default function HomeScreen() {
   const [astro, setAstro] = useState<AstroSummary | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [activeMood, setActiveMood] = useState<DailyMoodCode | null>(null);
+  const [homeTimezone, setHomeTimezone] = useState<string | null>(null);
   const [educationBadgeEarned, setEducationBadgeEarned] =
     useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
@@ -108,6 +147,7 @@ export default function HomeScreen() {
         setAstro(null);
         setPhotoUrl(null);
         setActiveMood(null);
+        setHomeTimezone(null);
         setEducationBadgeEarned(false);
         return;
       }
@@ -126,25 +166,35 @@ export default function HomeScreen() {
         setBirthProfile(nextBirthProfile);
 
         if (session?.access_token) {
-          const [social, moodState, educationState] =
+          const [social, moodState, educationState, preferences] =
             await Promise.all([
               getSocialHome(session.access_token).catch(() => null),
               getDailyMood(session.access_token).catch(() => null),
               getAstrologyEducation(
                 session.access_token,
               ).catch(() => null),
+              getPreferences(session.access_token).catch(() => null),
             ]);
 
           if (!active) return;
 
           setPhotoUrl(social?.profile?.photoUrl ?? null);
           setActiveMood(moodState?.active?.moodCode ?? null);
+          setHomeTimezone(
+            preferences?.preferredTimezone ||
+              Intl.DateTimeFormat().resolvedOptions().timeZone ||
+              'Europe/Istanbul',
+          );
           setEducationBadgeEarned(
             educationState?.badgeEarned ?? false,
           );
         } else {
           setPhotoUrl(null);
           setActiveMood(null);
+          setHomeTimezone(
+            Intl.DateTimeFormat().resolvedOptions().timeZone ||
+              'Europe/Istanbul',
+          );
           setEducationBadgeEarned(false);
         }
 
@@ -276,6 +326,7 @@ export default function HomeScreen() {
     : '—';
   const activeMoodDisplay =
     activeMood ? MOOD_DISPLAY[activeMood] : null;
+  const greeting = homeGreeting(homeTimezone, isTr);
 
 
   const signName = (value?: string | null) => {
@@ -491,6 +542,12 @@ export default function HomeScreen() {
             onPress={() => router.push('/settings' as Href)}
           />
         </View>
+      </View>
+
+      <View style={styles.greetingBlock}>
+        <Text style={[styles.greetingText, { color: palette.navy }]}>
+          {greeting}{firstName ? `, ${firstName}` : ''}
+        </Text>
       </View>
 
       <View
@@ -1256,6 +1313,16 @@ const styles = StyleSheet.create({
   pageSubtitle: {
     fontSize: 14.5,
     lineHeight: 20,
+  },
+
+  greetingBlock: {
+    marginTop: 4,
+  },
+
+  greetingText: {
+    fontSize: 24,
+    fontWeight: '900',
+    lineHeight: 30,
   },
 
   profileCard: {
