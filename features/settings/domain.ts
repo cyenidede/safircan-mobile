@@ -1,4 +1,18 @@
-export type ActiveLocale = 'tr' | 'en';
+export const ACTIVE_LOCALES = ['tr', 'en'] as const;
+
+export type ActiveLocale =
+  (typeof ACTIVE_LOCALES)[number];
+
+export function isActiveLocale(
+  value: unknown,
+): value is ActiveLocale {
+  return (
+    typeof value === 'string' &&
+    (ACTIVE_LOCALES as readonly string[]).includes(
+      value,
+    )
+  );
+}
 export type LocaleSource = 'system' | 'manual';
 export type LocalePreference = 'system' | ActiveLocale;
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -72,7 +86,9 @@ export type PreferencesApiRow = {
 };
 
 export function deserializePreferences(row: PreferencesApiRow): UserPreferences | null {
-  const preferredLocale = row.preferred_locale === 'tr' || row.preferred_locale === 'en' ? row.preferred_locale : null;
+  const preferredLocale = isActiveLocale(row.preferred_locale)
+    ? row.preferred_locale
+    : null;
   const preferredTimezone =
     typeof row.preferred_timezone === 'string' && row.preferred_timezone.trim()
       ? row.preferred_timezone.trim()
