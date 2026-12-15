@@ -20,6 +20,7 @@ type NotificationType =
   | 'private_message'
   | 'question_answered'
   | 'daily_mood_expired'
+  | 'daily_whisper'
   | 'birthday';
 type NotificationResponse = { notification: { request: { content: { data?: Record<string, unknown> } } } };
 type ContextValue = {
@@ -46,6 +47,7 @@ export function safeNotificationRoute(data: Record<string, unknown> | undefined)
   const routeData = typeof data.route_data === 'object' && data.route_data !== null ? data.route_data as Record<string, unknown> : typeof data.routeData === 'object' && data.routeData !== null ? data.routeData as Record<string, unknown> : data;
   if (data.type === 'soulmate_match' || data.route === '/soulmate') return '/soulmate' as Href;
   if (data.type === 'daily_mood_expired' || data.route === '/mood') return '/mood' as Href;
+  if (data.type === 'daily_whisper') return '/' as Href;
   if (data.type === 'birthday' || data.route === '/profile') return '/profile' as Href;
   if ((data.type === 'private_message' || data.route === '/private-chat') && typeof data.conversationId === 'string') {
     return { pathname: '/private-chat', params: { conversationId: data.conversationId } } as Href;
@@ -320,6 +322,10 @@ export function SocialNotificationProvider({ children }: PropsWithChildren) {
 
       if (data?.type === 'daily_mood_expired') {
         void markRead('daily_mood_expired');
+      }
+
+      if (data?.type === 'daily_whisper') {
+        void markRead('daily_whisper');
       }
 
       if (data?.type === 'birthday') {

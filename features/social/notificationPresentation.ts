@@ -55,6 +55,7 @@ export function matchesNotificationRead(
     | 'private_message'
     | 'question_answered'
     | 'daily_mood_expired'
+    | 'daily_whisper'
     | 'birthday',
   entityId?: string,
 ) {

@@ -85,6 +85,11 @@ function openNotification(
 
   if (item.type === 'daily_mood_expired') {
     router.push('/mood' as Href);
+    return;
+  }
+
+  if (item.type === 'daily_whisper') {
+    router.push('/' as Href);
   }
 }
 
@@ -133,8 +138,13 @@ export function SocialNotificationsPanel({
             const isMood =
               item.type === 'daily_mood_expired';
 
-            const detail = isMood
-              ? 'Nasıl hissettiğini seç, bugünkü Yıldızını kazan. ✦'
+            const isWhisper =
+              item.type === 'daily_whisper';
+
+            const detail = isWhisper
+              ? 'Bugünün kişisel gökyüzü mesajı seni bekliyor. ✦'
+              : isMood
+                ? 'Nasıl hissettiğini seç, bugünkü Yıldızını kazan. ✦'
               : isQuestion
                 ? m.questionDetail
                 : isMessage
@@ -157,11 +167,14 @@ export function SocialNotificationsPanel({
               (!isMessage &&
                 !isQuestion &&
                 !isMood &&
+                !isWhisper &&
                 item.type !==
                   'soulmate_match');
 
-            const title = isMood
-              ? 'Bugünkü modun ne?'
+            const title = isWhisper
+              ? 'Bugünün Safir Fısıltısı'
+              : isMood
+                ? 'Bugünkü modun ne?'
               : isQuestion
                 ? m.questionReady
                 : isMessage
@@ -185,6 +198,10 @@ export function SocialNotificationsPanel({
                     void markRead(
                       'daily_mood_expired',
                     );
+                  }
+
+                  if (isWhisper) {
+                    void markRead('daily_whisper');
                   }
 
                   openNotification(item);
@@ -216,8 +233,10 @@ export function SocialNotificationsPanel({
                   >
                     {isMessage
                       ? '💬'
-                      : isMood
-                        ? '🌙'
+                      : isWhisper
+                        ? '✦'
+                        : isMood
+                          ? '🌙'
                         : '✦'}
                   </Text>
                 </View>

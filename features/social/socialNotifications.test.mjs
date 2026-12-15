@@ -66,7 +66,7 @@ test('authenticated native builds silently sync only already granted push permis
 
   const authEffect =
     provider.match(
-      /useEffect\(\(\) => \{\s*const userId = session\?\.user\.id;[\s\S]*?\}, \[authLoading, enablePush, session\?\.user\.id\]\);/,
+      /useEffect\(\(\) => \{[\s\S]*?initializedPushUserId\.current = userId;[\s\S]*?\}, \[authLoading, dismissPrompt, enablePush, userId\]\);/,
     )?.[0] ?? '';
 
   assert.match(authEffect, /getPermissionsAsync\(\)/);
@@ -121,9 +121,9 @@ test('Android notification channel precedes permission and granted sessions regi
   const permissionIndex = provider.indexOf('getPermissionsAsync()');
   assert.ok(channelIndex >= 0 && channelIndex < permissionIndex);
   assert.match(provider, /getExpoPushTokenAsync\(\{ projectId: easProjectId \}\)/);
-  assert.match(provider, /registrationIdentity = `\$\{session\.user\.id\}:\$\{token\.data\}`/);
+  assert.match(provider, /registrationIdentity = `\$\{userId\}:\$\{token\.data\}`/);
   assert.match(provider, /registeredPushIdentity\.current !== registrationIdentity/);
-  assert.match(provider, /registerSocialPushToken\(session\.access_token/);
+  assert.match(provider, /registerSocialPushToken\(accessToken/);
 });
 
 test('logout resets registration ownership while denied push remains recoverable', () => {
@@ -164,4 +164,28 @@ test('question detail marks only its matching answered notification without bloc
   assert.doesNotMatch(detail, /await markRead\('question_answered'/);
   assert.match(provider, /matchesNotificationRead\(item, type, entityId\)/);
   assert.match(provider, /applyCount\(result\.unreadCount\)/);
+});
+
+test('daily whisper push routes to home and marks only its notification read', () => {
+  assert.match(
+    provider,
+    /data\.type === 'daily_whisper'[\s\S]*?return '\/' as Href/,
+  );
+
+  assert.match(
+    provider,
+    /data\?\.type === 'daily_whisper'[\s\S]*?markRead\('daily_whisper'\)/,
+  );
+
+  assert.match(
+    panel,
+    /item\.type === 'daily_whisper'[\s\S]*?router\.push\('\/' as Href\)/,
+  );
+
+  assert.match(
+    panel,
+    /if \(isWhisper\) \{[\s\S]*?markRead\('daily_whisper'\)/,
+  );
+
+  assert.match(panel, /Bugünün Safir Fısıltısı/);
 });

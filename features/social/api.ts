@@ -7,11 +7,11 @@ export type RelationshipIntent = 'meet' | 'serious' | 'friendship';
 export type PublicSocialProfile = { userId: string; handle: string | null; photoUrl: string | null; bio: string | null; sunSign?: string; age: number | null; city?: string; relationshipStatus: RelationshipStatus; relationshipIntent: RelationshipIntent; showZodiacSign?: boolean };
 export type SoulmateMatch = { score: number; categories: { id: string; label: string; score: number; level: string }[] };
 export type SoulmateCurtainStatus = 'none' | 'outgoing_pending' | 'incoming_pending' | 'accepted' | 'rejected' | 'revoked';
-export type SoulmateCandidate = { candidateId: string; gender: string; ageRange: string | null; sunSign: string; risingSign: string | null; curtain: { status: SoulmateCurtainStatus; requestId: string | null }; revealedProfile?: PublicSocialProfile; match: SoulmateMatch };
+export type SoulmateCandidate = { candidateId: string; nameInitial: string; gender: string; ageRange: string | null; sunSign: string; risingSign: string | null; curtain: { status: SoulmateCurtainStatus; requestId: string | null }; revealedProfile?: PublicSocialProfile; match: SoulmateMatch };
 export type SoulmateResponse = { success: true; status: 'success' | 'profile_required'; candidates: SoulmateCandidate[]; newCount: number; total: number; page: number; hasMore: boolean };
 export type SocialMessage = { id: string; senderUserId: string; senderHandle: string | null; body: string; createdAt: string; deliveryStatus?: 'sending' | 'failed' };
 export type GroupMessage = { id: string; body: string; createdAt: string; sender: PublicSocialProfile };
-export type SocialNotificationItem = { notificationId: string; type: 'soulmate_match' | 'private_message' | 'question_answered' | 'daily_mood_expired' | 'birthday' | string; conversationId?: string; questionId?: string; handle: string | null; createdAt: string; read: boolean };
+export type SocialNotificationItem = { notificationId: string; type: 'soulmate_match' | 'private_message' | 'question_answered' | 'daily_mood_expired' | 'daily_whisper' | 'birthday' | string; conversationId?: string; questionId?: string; handle: string | null; createdAt: string; read: boolean };
 export type BlockedSocialUser = {
   userId: string;
   handle: string | null;
@@ -114,6 +114,7 @@ export function normalizeSoulmateResponse(value: unknown, requestedPage = 1): So
 
       return [{
         candidateId: candidate.candidateId,
+        nameInitial: typeof candidate.nameInitial === 'string' ? candidate.nameInitial : '-',
         gender: typeof candidate.gender === 'string' ? candidate.gender : '—',
         ageRange: typeof candidate.ageRange === 'string' ? candidate.ageRange : null,
         sunSign: typeof candidate.sunSign === 'string' ? candidate.sunSign : '',
@@ -198,7 +199,7 @@ export const getUnreadSocialNotificationCount = async (token: string) => {
   });
   return { ...result, notifications };
 };
-export const markSocialNotificationsRead = (token: string, input: { type: 'soulmate_match' | 'private_message' | 'question_answered' | 'daily_mood_expired' | 'birthday'; entityId?: string }) => socialRequest<{ success: true; unreadCount: number }>(token, '/api/social/notifications', { method: 'PATCH', body: JSON.stringify(input) });
+export const markSocialNotificationsRead = (token: string, input: { type: 'soulmate_match' | 'private_message' | 'question_answered' | 'daily_mood_expired' | 'daily_whisper' | 'birthday'; entityId?: string }) => socialRequest<{ success: true; unreadCount: number }>(token, '/api/social/notifications', { method: 'PATCH', body: JSON.stringify(input) });
 export const registerSocialPushToken = (token: string, input: { token: string; platform: 'ios' | 'android'; deviceId: string }) => socialRequest<{ success: true }>(token, '/api/social/push-token', { method: 'PUT', body: JSON.stringify(input) });
 export const disableSocialPushToken = (token: string, deviceId: string) => socialRequest<{ success: true }>(token, '/api/social/push-token', { method: 'DELETE', body: JSON.stringify({ deviceId }) });
 

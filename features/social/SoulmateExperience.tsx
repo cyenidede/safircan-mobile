@@ -404,7 +404,7 @@ function SoulmateCard({
           >
             {accepted && profile?.handle
               ? `@${profile.handle}`
-              : `${candidate.gender} · ${candidate.ageRange ?? '18+'}`}
+              : `${candidate.nameInitial} · ${candidate.ageRange ?? '18+'}`}
           </Text>
 
           <Text style={[styles.meta, { color: palette.muted }]}>
